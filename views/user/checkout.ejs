@@ -71,9 +71,12 @@
         <main class="max-w-[1360px] mx-auto px-6 lg:px-12 py-10 w-full flex-grow">
             <!-- Breadcrumb & Header Title -->
             <div class="mb-10" data-purpose="checkout-header">
-                <nav class="text-[11px] tracking-widest uppercase font-semibold text-[#80766e] mb-3">
-                    <span>HOME</span> <span class="mx-1 text-[#b8ada2]">/</span> <span>CART</span> <span
-                        class="mx-1 text-[#b8ada2]">/</span> <span class="text-[#201c18]">CHECKOUT</span>
+                <nav class="flex items-center space-x-2 text-[0.72rem] font-semibold tracking-wider uppercase text-[#857d74] mb-3">
+                    <a href="/shop" class="text-[#555047] hover:underline"> SHOP </a>
+                    <span class="text-[#b5ada3]">/</span>
+                    <a href="/cart" class="text-[#555047] hover:underline"> CART </a>
+                    <span class="text-[#b5ada3]">/</span>
+                    <span class="text-[#965b38] font-bold"> CHECKOUT </span>
                 </nav>
                 <h1 class="font-serif-title text-5xl md:text-6xl text-[#1a1714] font-normal tracking-tight">Checkout
                 </h1>
@@ -252,17 +255,17 @@
                             </div>
                             <div class="flex justify-between items-center text-[#4b433d]">
                                 <span class="flex items-center gap-1.5">
-                                    Packaging and Delivery
+                                    Delivery Charge
                                 </span>
-                                <span class="text-xs font-semibold uppercase tracking-wider text-[#994a28]">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">
                                     FREE
                                 </span>
                             </div>
-                            <div class="flex justify-between items-center text-[#4b433d]">
-                                <span>Discount</span>
-                                <span class="font-medium text-[#181512]">
-                                    ₹0
-                                </span>
+                            <div class="flex justify-between items-center">
+                                <dt>Discount</dt>
+                                <dd class="font-medium text-emerald-700">
+                                    - ₹0.00
+                                </dd>
                             </div>
                         </div>
 

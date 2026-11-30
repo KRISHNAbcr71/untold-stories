@@ -80,6 +80,10 @@ router.get('/checkout',isAuthenticated,checkoutController.loadCheckout)
 router.patch('/checkout/selectAddress/:id',isAuthenticated,checkoutController.selectCheckoutAddress)
 
 router.post('/checkout/placeOrder',isAuthenticated,orderController.placeOrder)
-router.get('/orderSuccess/:id', isAuthenticated, orderController.loadOrderSuccess)
+router.get('/orderSuccess/:id',isAuthenticated, orderController.loadOrderSuccess)
+router.get('/orders',isAuthenticated,orderController.loadMyOrders)
+router.get('/order/:orderId',isAuthenticated,orderController.loadOrderDetails)
+router.get('/order/:orderId/invoice',isAuthenticated,orderController.downloadInvoice)
 
 module.exports = router
+

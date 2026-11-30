@@ -132,25 +132,17 @@
                         <span>Order Confirmed</span>
                     </div>
                 </div>
-                <!-- 3-Column Info Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <!-- 2-Column Info Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <!-- Column 1: Order Reference -->
                     <div
                         class="bg-white rounded-lg p-4 border border-[#ECE5DA] shadow-sm flex flex-col justify-between">
                         <span class="text-[9.5px] uppercase tracking-[0.14em] font-semibold text-[#888073]">Order
                             Reference</span>
-                        <span class="font-serif text-[17px] font-bold text-[#1C1A17] my-1">#<%= order._id %></span>
+                        <span class="font-serif text-[17px] font-bold text-[#1C1A17] my-1">#<%= order.orderId %></span>
                         <span class="text-[11.5px] text-[#6E685E]">Archival Registration</span>
                     </div>
-                    <!-- Column 2: Dispatched Via -->
-                    <div
-                        class="bg-white rounded-lg p-4 border border-[#ECE5DA] shadow-sm flex flex-col justify-between">
-                        <span class="text-[9.5px] uppercase tracking-[0.14em] font-semibold text-[#888073]">Dispatched
-                            Via</span>
-                        <span class="font-serif text-[17px] font-bold text-[#1C1A17] my-1">3–5 Business Days</span>
-                        <a class="text-[11.5px] text-[#9E4A28] hover:underline" href="#">Express Courier Delivery</a>
-                    </div>
-                    <!-- Column 3: Total Settled -->
+                    <!-- Column 2: Total Settled -->
                     <div
                         class="bg-white rounded-lg p-4 border border-[#ECE5DA] shadow-sm flex flex-col justify-between">
                         <span class="text-[9.5px] uppercase tracking-[0.14em] font-semibold text-[#888073]">Total
@@ -168,7 +160,7 @@
                 data-purpose="order-actions">
                 <!-- View Order Details CTA -->
                 <a class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#1C1A17] hover:bg-black text-white text-[11px] font-semibold tracking-[0.14em] uppercase px-7 py-3.5 rounded-sm transition-all"
-                    href="#">
+                    href="/orders">
                     <span>View Order Details</span>
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" stroke-linecap="round" stroke-linejoin="round">

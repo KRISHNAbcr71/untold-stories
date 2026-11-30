@@ -1,10 +1,21 @@
 const mongoose = require('mongoose')
-
+const crypto = require('crypto')
+const PDFDocument = require('pdfkit')
 const Order = require('../../models/Order')
 const Cart = require('../../models/Cart')
 const Address = require('../../models/Address')
 const Product = require('../../models/Product')
 const Category = require('../../models/Category')
+const User = require('../../models/User')
+
+
+
+const generateOrderId = () => {
+    const randomCode = crypto.randomBytes(4).toString('hex').toUpperCase()
+    return `ORD-${randomCode}-TUS`
+}
+
+
 
 const placeOrder = async (req, res) => {
     let session
@@ -126,6 +137,7 @@ const placeOrder = async (req, res) => {
             const [order] = await Order.create(
                 [{
                     user: userId,
+                    orderId: generateOrderId(),
                     orderItems,
                     shippingAddress,
                     subtotal,
@@ -185,8 +197,424 @@ const loadOrderSuccess = async (req, res) => {
 }
 
 
+
+
+
+const loadMyOrders = async (req, res) => {
+    try {
+        const userId = req.session.user.id
+
+        // Get search term and current page
+        const search = req.query.search?.trim() || ''
+        const currentPage = Math.max(1, parseInt(req.query.page) || 1)
+
+        // Number of orders per page
+        const limit = 2
+
+        // Calculate how many orders to skip
+        const skip = (currentPage - 1) * limit
+
+        // Build the order query
+        const query = {
+            user: userId
+        }
+
+        // Search by public Order ID
+        if (search) {
+            query.orderId = {
+                $regex: search,
+                $options: 'i'
+            }
+        }
+
+        // Get total matching orders
+        const totalOrders = await Order.countDocuments(query)
+
+        // Calculate total pages
+        const totalPages = Math.ceil(totalOrders / limit)
+
+        // Get orders for the current page
+        const orders = await Order.find(query)
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
+
+        const user = await User.findById(userId)
+
+        res.render('orders', {
+            orders,
+            user,
+            search,
+            currentPage,
+            totalPages,
+            totalOrders
+        })
+
+    } catch (error) {
+        console.error('Error loading orders:', error)
+        res.redirect('/500')
+    }
+}
+
+
+
+const loadOrderDetails = async (req, res) => {
+    try {
+        const userId = req.session.user.id
+        const orderId = req.params.orderId
+
+        // Find the order using its public Order ID
+        // Also verify that it belongs to the logged-in user
+        const order = await Order.findOne({
+            orderId: orderId,
+            user: userId
+        })
+
+        // If the order doesn't exist or doesn't belong to this user
+        if (!order) {
+            return res.status(404).render('404')
+        }
+
+        // Render the Order Details page
+        res.render('order-details', { order })
+
+    } catch (error) {
+        console.error('Error loading order details:', error)
+        res.status(500).render('500')
+    }
+}
+
+
+
+
+const downloadInvoice = async (req, res) => {
+    try {
+        const userId = req.session.user.id
+        const orderId = req.params.orderId
+
+        // Find the order and verify ownership
+        const order = await Order.findOne({
+            orderId: orderId,
+            user: userId
+        })
+
+        if (!order) {
+            return res.status(404).render('404')
+        }
+
+        // Create PDF document
+        const doc = new PDFDocument({
+            size: 'A4',
+            margin: 50
+        })
+
+        // Set PDF response headers
+        res.setHeader('Content-Type', 'application/pdf')
+        res.setHeader(
+            'Content-Disposition',
+            `attachment; filename="${order.orderId}.pdf"`
+        )
+
+        doc.pipe(res)
+
+        // Helper for currency formatting
+        const formatAmount = (amount) => {
+            return `Rs. ${Number(amount).toFixed(2)}`
+        }
+
+        // Invoice heading
+        doc.fontSize(22)
+            .font('Helvetica-Bold')
+            .text('THE UNTOLD STORIES', { align: 'center' })
+
+        doc.moveDown(0.3)
+
+        doc.fontSize(10)
+            .font('Helvetica')
+            .text('BOOKSTORE', { align: 'center' })
+
+        doc.moveDown(1)
+
+        doc.fontSize(18)
+            .font('Helvetica-Bold')
+            .text('INVOICE', { align: 'center' })
+
+        doc.moveDown(1.5)
+
+        
+        // Invoice To and Invoice Details - Two Column Layout
+        const sectionY = doc.y
+        const leftX = 50
+        const rightX = 350
+        const leftWidth = 240
+        const rightWidth = 195
+
+        // Left Column - Invoice To
+        doc.font('Helvetica-Bold')
+            .fontSize(10)
+            .fillColor('#80766e')
+            .text('INVOICE TO', leftX, sectionY)
+
+        const addressLines = [
+            order.shippingAddress.name,
+            order.shippingAddress.fullAddress,
+            order.shippingAddress.landmark
+                ? `Landmark: ${order.shippingAddress.landmark}`
+                : null,
+            `${order.shippingAddress.city}, ${order.shippingAddress.state} - ${order.shippingAddress.pincode}`,
+            `Phone: ${order.shippingAddress.phone}`,
+            order.shippingAddress.altPhone
+                ? `Alternate Phone: ${order.shippingAddress.altPhone}`
+                : null
+        ].filter(Boolean)
+
+        const addressText = addressLines.join('\n')
+
+        doc.font('Helvetica')
+            .fontSize(10)
+            .fillColor('#73685e')
+            .text(addressText, leftX, sectionY + 20, {
+                width: leftWidth,
+                lineGap: 4
+            })
+
+        const leftEndY = doc.y
+
+        // Right Column - Invoice Details
+        doc.font('Helvetica-Bold')
+            .fontSize(10)
+            .fillColor('#80766e')
+            .text('INVOICE DETAILS', rightX, sectionY, {
+                width: rightWidth,
+                align: 'right'
+            })
+
+        const invoiceDetails = [
+            `Order ID: ${order.orderId}`,
+            `Date: ${new Date(order.createdAt).toLocaleDateString('en-IN')}`,
+            `Payment: ${order.paymentMethod}`
+        ].join('\n')
+
+        doc.font('Helvetica')
+            .fontSize(10)
+            .fillColor('#73685e')
+            .text(invoiceDetails, rightX, sectionY + 20, {
+                width: rightWidth,
+                align: 'right',
+                lineGap: 4
+            })
+
+        const rightEndY = doc.y
+
+        // Continue below both columns
+        doc.y = Math.max(leftEndY, rightEndY) + 30
+        doc.x = 50
+
+        doc.fillColor('#000000')
+
+
+        // Ordered products
+        
+        // Ordered Products - Invoice Table
+
+        doc.moveDown()
+
+        doc.font('Helvetica-Bold')
+            .fontSize(12)
+            .fillColor('#000000')
+            .text('ORDER ITEMS')
+
+        doc.moveDown(0.8)
+
+        const tableX = 50
+        const tableWidth = 495
+        const headerHeight = 34
+        const rowHeight = 55
+
+        const columns = [
+            { title: 'BOOK', x: tableX, width: 195, align: 'left' },
+            { title: 'QTY', x: tableX + 195, width: 70, align: 'center' },
+            { title: 'PRICE', x: tableX + 265, width: 105, align: 'right' },
+            { title: 'TOTAL', x: tableX + 370, width: 125, align: 'right' }
+        ]
+
+        // Draw table header
+        const drawTableHeader = () => {
+            const headerY = doc.y
+
+            doc.rect(tableX, headerY, tableWidth, headerHeight)
+                .fill('#faf9f7')
+
+            doc.moveTo(tableX, headerY)
+                .lineTo(tableX + tableWidth, headerY)
+                .strokeColor('#d6d3d1')
+                .stroke()
+
+            doc.moveTo(tableX, headerY + headerHeight)
+                .lineTo(tableX + tableWidth, headerY + headerHeight)
+                .stroke()
+
+            columns.forEach(column => {
+                doc.font('Helvetica')
+                    .fontSize(10)
+                    .fillColor('#57534e')
+                    .text(
+                        column.title,
+                        column.x + 10,
+                        headerY + 11,
+                        {
+                            width: column.width - 20,
+                            align: column.align
+                        }
+                    )
+            })
+
+            doc.y = headerY + headerHeight
+        }
+
+        drawTableHeader()
+
+        // Draw product rows
+        order.orderItems.forEach((item, index) => {
+
+            const rowY = doc.y
+
+            // Add another page if the row does not fit
+            if (rowY + rowHeight > doc.page.height - 50) {
+                doc.addPage()
+                drawTableHeader()
+            }
+
+            const currentRowY = doc.y
+
+            // Book name
+            doc.font('Helvetica')
+                .fontSize(11)
+                .fillColor('#1c1917')
+                .text(
+                    item.productName,
+                    columns[0].x + 10,
+                    currentRowY + 13,
+                    {
+                        width: columns[0].width - 20
+                    }
+                )
+
+            // Author
+            if (item.author) {
+                doc.font('Helvetica')
+                    .fontSize(9)
+                    .fillColor('#78716c')
+                    .text(
+                        item.author,
+                        columns[0].x + 10,
+                        currentRowY + 30,
+                        {
+                            width: columns[0].width - 20
+                        }
+                    )
+            }
+
+            // Quantity
+            doc.font('Helvetica')
+                .fontSize(11)
+                .fillColor('#1c1917')
+                .text(
+                    String(item.quantity),
+                    columns[1].x + 5,
+                    currentRowY + 20,
+                    {
+                        width: columns[1].width - 10,
+                        align: 'center'
+                    }
+                )
+
+            // Unit price
+            doc.text(
+                formatAmount(item.price),
+                columns[2].x + 5,
+                currentRowY + 20,
+                {
+                    width: columns[2].width - 15,
+                    align: 'right'
+                }
+            )
+
+            // Total price
+            doc.text(
+                formatAmount(item.totalPrice),
+                columns[3].x + 5,
+                currentRowY + 20,
+                {
+                    width: columns[3].width - 15,
+                    align: 'right'
+                }
+            )
+
+            // Bottom border
+            doc.moveTo(tableX, currentRowY + rowHeight)
+                .lineTo(tableX + tableWidth, currentRowY + rowHeight)
+                .strokeColor('#e7e5e4')
+                .stroke()
+
+            doc.y = currentRowY + rowHeight
+        })
+
+        doc.moveDown(1)
+
+
+        // Amount summary
+        doc.moveDown()
+
+        doc.font('Helvetica-Bold')
+            .fontSize(12)
+            .text('AMOUNT SUMMARY')
+
+        doc.moveDown(0.5)
+
+        doc.font('Helvetica')
+            .fontSize(10)
+            .text(`Subtotal: ${formatAmount(order.subtotal)}`)
+            .text(`Shipping: ${order.shippingCharge === 0 ? 'Free' : formatAmount(order.shippingCharge)}`)
+            .text(`Discount: - ${formatAmount(order.discount)}`)
+
+        doc.moveDown(0.5)
+
+        doc.font('Helvetica-Bold')
+            .fontSize(13)
+            .text(`Grand Total: ${formatAmount(order.finalAmount)}`)
+
+        doc.moveDown(3)
+
+        // Footer
+        doc.font('Helvetica')
+            .fontSize(9)
+            .fillColor('#78716c')
+            .text(
+                'Thank you for shopping with The Untold Stories!',
+                50,
+                doc.y + 30,
+                {
+                    width: 495,
+                    align: 'center'
+                }
+            )
+
+        // Finish PDF generation
+        doc.end()
+
+    } catch (error) {
+        console.error('Invoice download error:', error)
+        res.status(500).render('500')
+    }
+}
+
+
 module.exports = {
     placeOrder,
-    loadOrderSuccess
+    loadOrderSuccess,
+    loadMyOrders,
+    loadOrderDetails,
+    downloadInvoice
 }
 

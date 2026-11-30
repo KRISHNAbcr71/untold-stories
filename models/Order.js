@@ -92,6 +92,11 @@ const orderSchema = new mongoose.Schema({
         ref: 'User',
         required: true
     },
+    orderId: {
+        type: String,
+        required: true,
+        unique: true
+    },
     orderItems: {
         type: [orderItemSchema],
         required: true
@@ -138,7 +143,7 @@ const orderSchema = new mongoose.Schema({
     },
     orderStatus: {
         type: String,
-        enum: ['Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'],
+        enum: ['Confirmed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'],
         default: 'Confirmed'
     }
 }, { timestamps: true })
