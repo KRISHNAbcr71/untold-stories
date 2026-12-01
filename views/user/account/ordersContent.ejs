@@ -1,0 +1,303 @@
+<!-- BEGIN: OrdersContent -->
+<section class="bg-[#faf6f0] rounded-xl p-6 lg:p-8 border border-[#ebe4d8] shadow-xs">
+    <!-- Header -->
+    <h1 class="font-serif text-3xl font-semibold text-[#1f1b18] font-normal tracking-wide mb-6">My Orders</h1>
+    
+    <!-- Search Bar -->
+    <form action="/orders" method="GET" class="relative mb-6">
+        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#8e857b]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+                    stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+        </div>
+
+        <input
+            name="search"
+            value="<%= search || '' %>"
+            class="w-full bg-[#fdfcf9] border border-[#d9d1c4] text-[#2c2621] text-[13px] rounded-sm pl-10 pr-9 py-2.5 focus:border-[#7c695a] focus:ring-0 placeholder-[#8b8075]"
+            placeholder="Search by Order ID (e.g. ORD-A1B2C3D4-TUS)..."
+            type="text">
+
+        <a href="/orders"
+            aria-label="Clear Search"
+            class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#8e857b] hover:text-black">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M6 18L18 6M6 6l12 12"
+                    stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+        </a>
+    </form>
+
+    
+    <!-- Orders Stack -->
+    <div class="space-y-6">
+
+        <% if (orders.length > 0) { %>
+
+            <% orders.forEach(order => { %>
+
+                <%
+                    const statusStyles = {
+                        Confirmed: 'bg-[#e8e6e3] text-[#554d45]',
+                        Processing: 'bg-[#f7e6dc] text-[#934f32]',
+                        Shipped: 'bg-[#f7e6dc] text-[#934f32]',
+                        Delivered: 'bg-[#dbeef0] text-[#206869]',
+                        Cancelled: 'bg-[#f5dddd] text-[#a33d3d]'
+                    }
+
+                    const statusClass = statusStyles[order.orderStatus] || 'bg-[#e8e6e3] text-[#554d45]'
+                %>
+
+                <!-- Order Card -->
+                <article class="bg-[#fefefe] border border-[#e8e2d8] rounded-md overflow-hidden text-[13px] shadow-xs">
+
+                    <!-- Order Meta Header -->
+                    <div class="bg-[#faf7f3] border-b border-[#eee8df] px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+
+                        <div class="flex items-center flex-wrap gap-8">
+
+                            <div>
+                                <div class="text-[9.5px] uppercase tracking-wider text-[#8b8277] font-semibold">
+                                    ORDER REFERENCE
+                                </div>
+                                <div class="font-medium text-[#211c18] mt-0.5">
+                                    <%= order.orderId %>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="text-[9.5px] uppercase tracking-wider text-[#8b8277] font-semibold">
+                                    ACQUISITION DATE
+                                </div>
+                                <div class="text-[#3b342e] mt-0.5">
+                                    <%= new Date(order.createdAt).toLocaleDateString('en-IN', {
+                                        day: '2-digit',
+                                        month: 'long',
+                                        year: 'numeric'
+                                    }) %>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="text-[9.5px] uppercase tracking-wider text-[#8b8277] font-semibold">
+                                    TOTAL VALUATION
+                                </div>
+                                <div class="font-semibold text-[#1e1915] mt-0.5">
+                                    ₹<%= order.orderStatus === 'Cancelled' ? '0.00' : order.finalAmount.toLocaleString('en-IN') %>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- Status & Action Link -->
+                        <div class="flex items-center space-x-4">
+
+                            <span class="inline-flex items-center px-3 py-1 rounded text-[11px] font-medium <%= statusClass %>">
+                                <%= order.orderStatus %>
+                            </span>
+
+                            <a class="text-[11px] font-semibold text-[#8b4d32] uppercase tracking-wider hover:underline flex items-center space-x-1"
+                                href="/order/<%= order.orderId %>">
+                                <span>VIEW DETAILS</span>
+                                <span>→</span>
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Items List -->
+                    <div class="divide-y divide-[#f2ece2] px-5">
+
+                        <% order.orderItems.forEach(item => { %>
+
+                            <div class="py-4 flex items-center justify-between gap-4">
+
+                                <div class="flex items-center space-x-4">
+
+                                    <div class="w-12 h-14 bg-[#f3ede3] border border-[#e4dccf] rounded-xs overflow-hidden flex items-center justify-center text-[#7e7368] shrink-0">
+
+                                        <% if (item.productImage && item.productImage.length > 0) { %>
+
+                                            <img src="<%= item.productImage[0] %>"
+                                                alt="<%= item.productName %>"
+                                                class="w-full h-full object-cover">
+
+                                        <% } else { %>
+
+                                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.4"
+                                                viewBox="0 0 24 24">
+                                                <path
+                                                    d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"
+                                                    stroke-linecap="round" stroke-linejoin="round">
+                                                </path>
+                                            </svg>
+
+                                        <% } %>
+
+                                    </div>
+
+                                    <div>
+
+                                        <h2 class="font-serif text-[15px] font-semibold text-[#1e1915]">
+                                            <%= item.productName %>
+                                        </h2>
+
+                                        <p class="text-[11.5px] text-[#7a7067] mt-0.5">
+                                            Author: <%= item.author || 'Unknown' %>
+                                        </p>
+
+                                        <p class="text-[11px] text-[#938980] mt-0.5">
+                                            Qty: <%= item.quantity %>
+                                        </p>
+
+                                        <p class="text-[11px] text-[#938980] mt-0.5">
+                                            Price: ₹<%= item.price.toLocaleString('en-IN') %>
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="font-medium text-[#221d19] text-[14px] shrink-0">
+                                    ₹<%= item.totalPrice.toLocaleString('en-IN') %>
+                                </div>
+
+                            </div>
+
+                        <% }) %>
+
+                    </div>
+
+                    <!-- Card Footer: Payment Meta -->
+                    <div class="bg-[#faf7f3] border-t border-[#eee8df] px-5 py-2.5 text-[11.5px] text-[#72675d] flex flex-wrap items-center gap-2">
+
+                        <svg class="w-4 h-4 text-[#8a7f74]" fill="none" stroke="currentColor" stroke-width="1.6"
+                            viewBox="0 0 24 24">
+                            <path
+                                d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15A2.25 2.25 0 002.25 6.75v10.5A2.25 2.25 0 004.5 19.5z"
+                                stroke-linecap="round" stroke-linejoin="round">
+                            </path>
+                        </svg>
+
+                        <span>
+                            Payment:
+                            <strong class="font-medium text-[#403831]">
+                                <%= order.paymentMethod === 'COD' ? 'Cash on Delivery' : order.paymentMethod %>
+                            </strong>
+                        </span>
+
+                        <span class="text-[#bbb2a7]">•</span>
+
+                        <span class="font-medium
+                            <%= order.paymentStatus === 'Paid' ? 'text-[#2b724c]' :
+                                order.paymentStatus === 'Failed' ? 'text-[#be4545]' :
+                                order.paymentStatus === 'Refunded' ? 'text-[#206869]' :
+                                'text-[#be6b24]' %>">
+
+                            <%= order.paymentStatus %>
+
+                        </span>
+
+                    </div>
+
+                </article>
+
+            <% }) %>
+
+        <% } else { %>
+
+            <% if (search) { %>
+
+        <!-- No Search Results -->
+        <div class="text-center py-12">
+            <h2 class="font-serif text-xl font-semibold text-[#1e1915]">
+                No Orders Found
+            </h2>
+            <p class="text-sm text-[#7a7067] mt-2">
+                We couldn't find any orders matching
+                "<%= search %>".
+            </p>
+            <a href="/orders"
+                class="inline-block mt-4 text-sm text-[#7c695a] hover:text-[#2c2825] underline">
+                Clear Search
+            </a>
+        </div>
+
+    <% } else { %>
+
+        <!-- No Orders Yet -->
+        <div class="text-center py-12">
+            <h2 class="font-serif text-xl font-semibold text-[#1e1915]">
+                No Orders Yet
+            </h2>
+            <p class="text-sm text-[#7a7067] mt-2">
+                You haven't placed any orders yet. Your purchases will appear here.
+            </p>
+        </div>
+
+    <% } %>
+
+
+        <% } %>
+
+    </div>
+
+    
+<!-- Pagination -->
+<div class="mt-8 pt-6 border-t border-[#ebe4d8] flex flex-col sm:flex-row items-center justify-between gap-4 text-[12.5px] text-[#61564d]">
+
+    <div class="text-[#756a60] font-normal">
+        Showing
+        <span class="font-medium text-[#251f1a]">
+            <%= totalOrders === 0 ? 0 : (currentPage - 1) * 2 + 1 %>–<%= Math.min(currentPage * 2, totalOrders) %>
+        </span>
+        of
+        <span class="font-medium text-[#251f1a]"><%= totalOrders %></span>
+        orders
+    </div>
+
+    <nav aria-label="Pagination" class="inline-flex items-center space-x-1.5">
+
+        <!-- Previous button -->
+        <% if (currentPage > 1) { %>
+            <a href="/orders?page=<%= currentPage - 1 %>&search=<%= encodeURIComponent(search || '') %>"
+                class="inline-flex items-center px-3 py-1.5 rounded-sm border border-[#e8e2d8] text-[#3b342e] bg-[#fefefe] hover:bg-[#ede6dc] text-[12px] font-medium transition">
+                ‹ Previous
+            </a>
+        <% } else { %>
+            <span class="inline-flex items-center px-3 py-1.5 rounded-sm border border-[#e8e2d8] text-[#bbb2a7] bg-[#f8f5ef] cursor-not-allowed text-[12px] font-medium">
+                ‹ Previous
+            </span>
+        <% } %>
+
+        <!-- Page numbers -->
+        <% for (let i = 1; i <= totalPages; i++) { %>
+            <a href="/orders?page=<%= i %>&search=<%= encodeURIComponent(search || '') %>"
+                <%= currentPage === i ? 'aria-current="page"' : '' %>
+                class="w-8 h-8 rounded-sm <%= currentPage === i
+                    ? 'bg-[#2c2825] text-white shadow-xs'
+                    : 'border border-[#e8e2d8] bg-[#fefefe] text-[#3b342e] hover:bg-[#ede6dc]' %> font-medium text-[12px] flex items-center justify-center transition">
+                <%= i %>
+            </a>
+        <% } %>
+
+        <!-- Next button -->
+        <% if (currentPage < totalPages) { %>
+            <a href="/orders?page=<%= currentPage + 1 %>&search=<%= encodeURIComponent(search || '') %>"
+                class="inline-flex items-center px-3 py-1.5 rounded-sm border border-[#e8e2d8] text-[#3b342e] bg-[#fefefe] hover:bg-[#ede6dc] text-[12px] font-medium transition">
+                Next ›
+            </a>
+        <% } else { %>
+            <span class="inline-flex items-center px-3 py-1.5 rounded-sm border border-[#e8e2d8] text-[#bbb2a7] bg-[#f8f5ef] cursor-not-allowed text-[12px] font-medium">
+                Next ›
+            </span>
+        <% } %>
+
+    </nav>
+</div>
+
+
+</section>
+<!-- END: OrdersContent -->

@@ -6,6 +6,8 @@ const cartController = require('../controllers/user/cartController')
 const wishlistController = require('../controllers/user/wishlistController')
 const profileController = require('../controllers/user/profileController')
 const addressController = require('../controllers/user/addressController')
+const checkoutController = require('../controllers/user/checkoutController')
+const orderController = require('../controllers/user/orderController')
 const passport = require('../config/passport')
 const {loginLimiter, otpLimiter, forgotPasswordLimiter, resendOtpLimiter} = require('../middlewares/rateLimiter')
 const {isAuthenticated} = require('../middlewares/auth')
@@ -74,4 +76,16 @@ router.get('/address/edit/:id', isAuthenticated, addressController.loadEditAddre
 router.patch('/address/edit/:id',isAuthenticated,addressController.editAddress)
 router.delete('/address/delete/:id',isAuthenticated,addressController.deleteAddress)
 
+router.get('/checkout',isAuthenticated,checkoutController.loadCheckout)
+router.patch('/checkout/selectAddress/:id',isAuthenticated,checkoutController.selectCheckoutAddress)
+
+router.post('/checkout/placeOrder',isAuthenticated,orderController.placeOrder)
+router.get('/orderSuccess/:id',isAuthenticated, orderController.loadOrderSuccess)
+router.get('/orders',isAuthenticated,orderController.loadMyOrders)
+router.get('/order/:orderId',isAuthenticated,orderController.loadOrderDetails)
+router.patch('/order/:orderId/cancelOrder',isAuthenticated,orderController.cancelOrder)
+router.patch('/order/:orderId/cancelItem/:orderItemId',isAuthenticated,orderController.cancelItem)
+router.get('/order/:orderId/invoice',isAuthenticated,orderController.downloadInvoice)
+
 module.exports = router
+

@@ -1,0 +1,996 @@
+const mongoose = require('mongoose')
+const crypto = require('crypto')
+const PDFDocument = require('pdfkit')
+const Order = require('../../models/Order')
+const Cart = require('../../models/Cart')
+const Address = require('../../models/Address')
+const Product = require('../../models/Product')
+const Category = require('../../models/Category')
+const User = require('../../models/User')
+
+
+
+const generateOrderId = () => {
+    const randomCode = crypto.randomBytes(4).toString('hex').toUpperCase()
+    return `ORD-${randomCode}-TUS`
+}
+
+
+
+const placeOrder = async (req, res) => {
+    let session
+    let createdOrderId
+
+    try {
+        session = await mongoose.startSession()
+
+        await session.withTransaction(async () => {
+            const userId = req.session.user.id
+            const cart = await Cart.findOne({
+                user: userId
+            })
+                .populate('items.product')
+                .session(session)
+
+            if (!cart || cart.items.length === 0) {
+                const error = new Error('Your cart is empty')
+                error.statusCode = 400
+                throw error
+            }
+
+            const addressId = req.session.selectedCheckoutAddress
+
+            const address = await Address.findOne({
+                _id: addressId,
+                user: userId
+            }).session(session)
+
+            if (!address) {
+                const error = new Error('Please select a valid delivery address')
+                error.statusCode = 400
+                throw error
+            }
+
+            for (const item of cart.items) {
+                const product = item.product
+
+                if (!product || !product.isListed || product.isDeleted) {
+                    const error = new Error('One or more products are no longer available')
+                    error.statusCode = 400
+                    throw error
+                }
+
+                if (product.quantity < item.quantity) {
+                    const error = new Error(`Insufficient stock for ${product.productName}`)
+                    error.statusCode = 400
+                    throw error
+                }
+
+                const category = await Category.findById(product.category).session(session)
+
+                if (!category || !category.isListed || category.isDeleted) {
+                    const error = new Error(`${product.productName} is no longer available`)
+                    error.statusCode = 400
+                    throw error
+                }
+            }
+
+            const orderItems = []
+            let subtotal = 0
+
+            for (const item of cart.items) {
+                const product = item.product
+                const totalPrice = product.price * item.quantity
+
+                orderItems.push({
+                    product: product._id,
+                    productName: product.productName,
+                    author: product.author,
+                    productImage: product.productImage,
+                    quantity: item.quantity,
+                    price: product.price,
+                    totalPrice
+                })
+                subtotal += totalPrice
+            }
+
+            for (const item of cart.items) {
+                const stockUpdate = await Product.updateOne(
+                    {
+                        _id: item.product._id,
+                        isListed: true,
+                        isDeleted: false,
+                        quantity: { $gte: item.quantity }
+                    },
+                    {
+                        $inc: {
+                            quantity: -item.quantity
+                        }
+                    },
+                    { session }
+                )
+
+                if (stockUpdate.matchedCount === 0) {
+                    const error = new Error(
+                        `${item.product.productName} is no longer available or has insufficient stock`
+                    )
+                    error.statusCode = 400
+                    throw error
+                }
+            }
+
+            const shippingAddress = {
+                addressType: address.addressType,
+                name: address.name,
+                phone: address.phone,
+                altPhone: address.altPhone,
+                fullAddress: address.fullAddress,
+                landmark: address.landmark,
+                city: address.city,
+                state: address.state,
+                pincode: address.pincode
+            }
+
+            const discount = 0
+            const finalAmount = subtotal - discount
+
+            const [order] = await Order.create(
+                [{
+                    user: userId,
+                    orderId: generateOrderId(),
+                    orderItems,
+                    shippingAddress,
+                    subtotal,
+                    discount,
+                    finalAmount,
+                    paymentMethod: 'COD',
+                    paymentStatus: 'Pending',
+                    orderStatus: 'Confirmed'
+                }], { session }
+            )
+
+            cart.items = []
+            await cart.save({ session })
+            createdOrderId = order._id
+        })
+
+        return res.status(201).json({
+            success: true,
+            message: 'Order placed successfully',
+            orderId: createdOrderId
+        })
+
+
+    } catch (error) {
+        console.error('Order placement error:', error)
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || 'Something went wrong while placing your order'
+        })
+
+    } finally {
+        if (session) {
+            await session.endSession()
+        }
+    }
+}
+
+
+
+const loadOrderSuccess = async (req, res) => {
+    try {
+        const order = await Order.findOne({
+            _id: req.params.id,
+            user: req.session.user.id
+        })
+
+        if (!order) {
+            return res.status(404).render('404')
+        }
+
+        res.render('order-success', { order })
+
+    } catch (error) {
+        console.error('Order success page error:', error)
+        res.status(500).render('500')
+    }
+}
+
+
+
+
+
+const loadMyOrders = async (req, res) => {
+    try {
+        const userId = req.session.user.id
+
+        // Get search term and current page
+        const search = req.query.search?.trim() || ''
+        const currentPage = Math.max(1, parseInt(req.query.page) || 1)
+
+        // Number of orders per page
+        const limit = 2
+
+        // Calculate how many orders to skip
+        const skip = (currentPage - 1) * limit
+
+        // Build the order query
+        const query = {
+            user: userId
+        }
+
+        // Search by public Order ID
+        if (search) {
+            query.orderId = {
+                $regex: search,
+                $options: 'i'
+            }
+        }
+
+        // Get total matching orders
+        const totalOrders = await Order.countDocuments(query)
+
+        // Calculate total pages
+        const totalPages = Math.ceil(totalOrders / limit)
+
+        // Get orders for the current page
+        const orders = await Order.find(query)
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit)
+
+        const user = await User.findById(userId)
+
+        res.render('orders', {
+            orders,
+            user,
+            search,
+            currentPage,
+            totalPages,
+            totalOrders
+        })
+
+    } catch (error) {
+        console.error('Error loading orders:', error)
+        res.redirect('/500')
+    }
+}
+
+
+
+const loadOrderDetails = async (req, res) => {
+    try {
+        const userId = req.session.user.id
+        const orderId = req.params.orderId
+
+        // Find the order using its public Order ID
+        // Also verify that it belongs to the logged-in user
+        const order = await Order.findOne({
+            orderId: orderId,
+            user: userId
+        })
+
+        // If the order doesn't exist or doesn't belong to this user
+        if (!order) {
+            return res.status(404).render('404')
+        }
+
+        // Render the Order Details page
+        res.render('order-details', { order })
+
+    } catch (error) {
+        console.error('Error loading order details:', error)
+        res.status(500).render('500')
+    }
+}
+
+
+
+
+
+const cancelOrder = async (req, res) => {
+    const session = await mongoose.startSession()
+
+    try {
+        const userId = req.session.user.id
+        const orderId = req.params.orderId
+
+        const cancellationReason = req.body.cancellationReason
+        const otherCancellationReason = req.body.otherCancellationReason
+
+        const allowedReasons = [
+            'Ordered by mistake',
+            'Found a better price elsewhere',
+            'Delivery is taking too long',
+            'Want to change or update my order',
+            'No longer need this product',
+            'Other'
+        ]
+
+        // Validate the selected reason
+        if (!allowedReasons.includes(cancellationReason)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please select a valid cancellation reason'
+            })
+        }
+
+        let finalCancellationReason = cancellationReason
+
+        if (cancellationReason === 'Other') {
+            if (
+                typeof otherCancellationReason !== 'string' ||
+                !otherCancellationReason.trim()
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Please provide a cancellation reason'
+                })
+            }
+
+            finalCancellationReason = otherCancellationReason.trim()
+
+            if (finalCancellationReason.length > 500) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Cancellation reason cannot exceed 500 characters'
+                })
+            }
+        }
+
+        await session.withTransaction(async () => {
+            // Find the order belonging to the logged-in customer
+            const order = await Order.findOne({
+                orderId,
+                user: userId
+            }).session(session)
+
+            if (!order) {
+                const error = new Error('Order not found')
+                error.statusCode = 404
+                throw error
+            }
+
+            // Check whether the order can still be cancelled
+            if (!['Confirmed', 'Packed'].includes(order.orderStatus)) {
+                const error = new Error(
+                    'This order can no longer be cancelled'
+                )
+                error.statusCode = 400
+                throw error
+            }
+
+            // Update the order status and cancellation reason
+            const updateResult = await Order.updateOne(
+                {
+                    _id: order._id,
+                    user: userId,
+                    orderStatus: { $in: ['Confirmed', 'Packed'] }
+                },
+                {
+                    $set: {
+                        orderStatus: 'Cancelled',
+                        cancellationReason: finalCancellationReason
+                    }
+                },
+                { session }
+            )
+
+            if (updateResult.modifiedCount === 0) {
+                const error = new Error(
+                    'This order can no longer be cancelled'
+                )
+                error.statusCode = 400
+                throw error
+            }
+
+            // Restore stock only for items that have not already been cancelled
+            for (const item of order.orderItems) {
+
+                const alreadyCancelled = order.cancelledItems.some(
+                    cancelledItem =>
+                        cancelledItem.orderItemId.toString() === item._id.toString()
+                )
+
+                if (alreadyCancelled) {
+                    continue
+                }
+
+                const stockUpdate = await Product.updateOne(
+                    { _id: item.product },
+                    {
+                        $inc: {
+                            quantity: item.quantity
+                        }
+                    },
+                    { session }
+                )
+
+                if (stockUpdate.matchedCount === 0) {
+                    throw new Error(
+                        'Unable to restore stock for a product in this order'
+                    )
+                }
+            }
+
+        })
+
+        return res.status(200).json({
+            success: true,
+            message: 'Your order has been cancelled successfully'
+        })
+
+    } catch (error) {
+        console.error('Order cancellation error:', error)
+
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.statusCode
+                ? error.message
+                : 'Something went wrong while cancelling your order'
+        })
+
+    } finally {
+        await session.endSession()
+    }
+}
+
+
+
+
+const cancelItem = async (req, res) => {
+    const session = await mongoose.startSession()
+
+    try {
+        const userId = req.session.user.id
+        const orderId = req.params.orderId
+        const orderItemId = req.params.orderItemId
+
+        const cancellationReason = req.body.cancellationReason
+        const otherCancellationReason = req.body.otherCancellationReason
+
+        const allowedReasons = [
+            'Ordered by mistake',
+            'Found a better price elsewhere',
+            'Delivery is taking too long',
+            'Want to change or update my order',
+            'No longer need this product',
+            'Other'
+        ]
+
+        // Validate the selected reason
+        if (!allowedReasons.includes(cancellationReason)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please select a valid cancellation reason'
+            })
+        }
+
+        let finalCancellationReason = cancellationReason
+
+        if (cancellationReason === 'Other') {
+            if (
+                typeof otherCancellationReason !== 'string' ||
+                !otherCancellationReason.trim()
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Please provide a cancellation reason'
+                })
+            }
+
+            finalCancellationReason = otherCancellationReason.trim()
+
+            if (finalCancellationReason.length > 500) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Cancellation reason cannot exceed 500 characters'
+                })
+            }
+        }
+
+        // Validate the order item ID
+        if (!mongoose.Types.ObjectId.isValid(orderItemId)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid order item'
+            })
+        }
+
+        await session.withTransaction(async () => {
+
+            // Find the order belonging to the logged-in customer
+            const order = await Order.findOne({
+                orderId,
+                user: userId
+            }).session(session)
+
+            if (!order) {
+                const error = new Error('Order not found')
+                error.statusCode = 404
+                throw error
+            }
+
+            // Check whether the order can still be modified
+            if (!['Confirmed', 'Packed'].includes(order.orderStatus)) {
+                const error = new Error(
+                    'Items in this order can no longer be cancelled'
+                )
+                error.statusCode = 400
+                throw error
+            }
+
+            // Find the selected order item
+            const orderItem = order.orderItems.id(orderItemId)
+
+            if (!orderItem) {
+                const error = new Error('Order item not found')
+                error.statusCode = 404
+                throw error
+            }
+
+            // Check whether this item was already cancelled
+            const alreadyCancelled = order.cancelledItems.some(
+                item => item.orderItemId.toString() === orderItemId
+            )
+
+            if (alreadyCancelled) {
+                const error = new Error('This item has already been cancelled')
+                error.statusCode = 400
+                throw error
+            }
+
+            // Save the cancellation details
+            order.cancelledItems.push({
+                orderItemId: orderItem._id,
+                product: orderItem.product,
+                productName: orderItem.productName,
+                quantity: orderItem.quantity,
+                price: orderItem.price,
+                totalPrice: orderItem.totalPrice,
+                reason: finalCancellationReason
+            })
+
+            // Restore stock for the cancelled product
+            const stockUpdate = await Product.updateOne(
+                { _id: orderItem.product },
+                {
+                    $inc: {
+                        quantity: orderItem.quantity
+                    }
+                },
+                { session }
+            )
+
+            if (stockUpdate.matchedCount === 0) {
+                throw new Error(
+                    'Unable to restore stock for this product'
+                )
+            }
+
+            // Calculate subtotal using only active order items
+            const activeItems = order.orderItems.filter(item => {
+                return !order.cancelledItems.some(
+                    cancelledItem =>
+                        cancelledItem.orderItemId.toString() ===
+                        item._id.toString()
+                )
+            })
+
+            order.subtotal = activeItems.reduce(
+                (total, item) => total + item.totalPrice,
+                0
+            )
+
+            // Recalculate the final amount
+            order.finalAmount = Math.max(
+                0,
+                order.subtotal - order.discount
+            )
+
+            // Cancel the entire order if every item is cancelled
+            const allItemsCancelled = activeItems.length === 0
+
+            if (allItemsCancelled) {
+                order.orderStatus = 'Cancelled'
+            }
+
+            // Save all order changes
+            await order.save({ session })
+        })
+
+        return res.status(200).json({
+            success: true,
+            message: 'The item has been cancelled successfully'
+        })
+
+    } catch (error) {
+        console.error('Item cancellation error:', error)
+
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.statusCode
+                ? error.message
+                : 'Something went wrong while cancelling this item'
+        })
+
+    } finally {
+        await session.endSession()
+    }
+}
+
+
+
+const downloadInvoice = async (req, res) => {
+    try {
+        const userId = req.session.user.id
+        const orderId = req.params.orderId
+
+        // Find the order and verify ownership
+        const order = await Order.findOne({
+            orderId: orderId,
+            user: userId
+        })
+
+        if (!order) {
+            return res.status(404).render('404')
+        }
+
+        // Create PDF document
+        const doc = new PDFDocument({
+            size: 'A4',
+            margin: 50
+        })
+
+        // Set PDF response headers
+        res.setHeader('Content-Type', 'application/pdf')
+        res.setHeader(
+            'Content-Disposition',
+            `attachment; filename="${order.orderId}.pdf"`
+        )
+
+        doc.pipe(res)
+
+        // Helper for currency formatting
+        const formatAmount = (amount) => {
+            return `Rs. ${Number(amount).toFixed(2)}`
+        }
+
+        // Invoice heading
+        doc.fontSize(22)
+            .font('Helvetica-Bold')
+            .text('THE UNTOLD STORIES', { align: 'center' })
+
+        doc.moveDown(0.3)
+
+        doc.fontSize(10)
+            .font('Helvetica')
+            .text('BOOKSTORE', { align: 'center' })
+
+        doc.moveDown(1)
+
+        doc.fontSize(18)
+            .font('Helvetica-Bold')
+            .text('INVOICE', { align: 'center' })
+
+        doc.moveDown(1.5)
+
+
+        // Invoice To and Invoice Details - Two Column Layout
+        const sectionY = doc.y
+        const leftX = 50
+        const rightX = 350
+        const leftWidth = 240
+        const rightWidth = 195
+
+        // Left Column - Invoice To
+        doc.font('Helvetica-Bold')
+            .fontSize(10)
+            .fillColor('#80766e')
+            .text('INVOICE TO', leftX, sectionY)
+
+        const addressLines = [
+            order.shippingAddress.name,
+            order.shippingAddress.fullAddress,
+            order.shippingAddress.landmark
+                ? `Landmark: ${order.shippingAddress.landmark}`
+                : null,
+            `${order.shippingAddress.city}, ${order.shippingAddress.state} - ${order.shippingAddress.pincode}`,
+            `Phone: ${order.shippingAddress.phone}`,
+            order.shippingAddress.altPhone
+                ? `Alternate Phone: ${order.shippingAddress.altPhone}`
+                : null
+        ].filter(Boolean)
+
+        const addressText = addressLines.join('\n')
+
+        doc.font('Helvetica')
+            .fontSize(10)
+            .fillColor('#73685e')
+            .text(addressText, leftX, sectionY + 20, {
+                width: leftWidth,
+                lineGap: 4
+            })
+
+        const leftEndY = doc.y
+
+        // Right Column - Invoice Details
+        doc.font('Helvetica-Bold')
+            .fontSize(10)
+            .fillColor('#80766e')
+            .text('INVOICE DETAILS', rightX, sectionY, {
+                width: rightWidth,
+                align: 'right'
+            })
+
+        const invoiceDetails = [
+            `Order ID: ${order.orderId}`,
+            `Date: ${new Date(order.createdAt).toLocaleDateString('en-IN')}`,
+            `Payment: ${order.paymentMethod}`,
+            `Payment Status: ${order.paymentStatus}`
+        ].join('\n')
+
+        doc.font('Helvetica')
+            .fontSize(10)
+            .fillColor('#73685e')
+            .text(invoiceDetails, rightX, sectionY + 20, {
+                width: rightWidth,
+                align: 'right',
+                lineGap: 4
+            })
+
+        // Order Status
+        doc.font('Helvetica')
+            .fontSize(10)
+            .fillColor(
+                order.orderStatus === 'Cancelled' ? '#dc2626' : '#73685e'
+            )
+            .text(`Order Status: ${order.orderStatus}`, rightX, doc.y + 4, {
+                width: rightWidth,
+                align: 'right'
+            })
+
+        const rightEndY = doc.y
+
+        // Continue below both columns
+        doc.y = Math.max(leftEndY, rightEndY) + 30
+        doc.x = 50
+
+        doc.fillColor('#000000')
+
+
+        // Ordered Products - Invoice Table
+
+        doc.moveDown()
+
+        doc.font('Helvetica-Bold')
+            .fontSize(12)
+            .fillColor('#000000')
+            .text('ORDER ITEMS')
+
+        doc.moveDown(0.8)
+
+        const tableX = 50
+        const tableWidth = 495
+        const headerHeight = 34
+        const rowHeight = 55
+
+        const columns = [
+            { title: 'BOOK', x: tableX, width: 195, align: 'left' },
+            { title: 'QTY', x: tableX + 195, width: 70, align: 'center' },
+            { title: 'PRICE', x: tableX + 265, width: 105, align: 'right' },
+            { title: 'TOTAL', x: tableX + 370, width: 125, align: 'right' }
+        ]
+
+        // Draw table header
+        const drawTableHeader = () => {
+            const headerY = doc.y
+
+            doc.rect(tableX, headerY, tableWidth, headerHeight)
+                .fill('#faf9f7')
+
+            doc.moveTo(tableX, headerY)
+                .lineTo(tableX + tableWidth, headerY)
+                .strokeColor('#d6d3d1')
+                .stroke()
+
+            doc.moveTo(tableX, headerY + headerHeight)
+                .lineTo(tableX + tableWidth, headerY + headerHeight)
+                .stroke()
+
+            columns.forEach(column => {
+                doc.font('Helvetica')
+                    .fontSize(10)
+                    .fillColor('#57534e')
+                    .text(
+                        column.title,
+                        column.x + 10,
+                        headerY + 11,
+                        {
+                            width: column.width - 20,
+                            align: column.align
+                        }
+                    )
+            })
+
+            doc.y = headerY + headerHeight
+        }
+
+        drawTableHeader()
+
+        // Draw product rows
+        order.orderItems.forEach((item, index) => {
+
+            const cancelledItem =
+                order.orderStatus === 'Cancelled' ||
+                order.cancelledItems.some(
+                    cancelledItem =>
+                        cancelledItem.orderItemId.toString() === item._id.toString()
+                )
+
+            const rowY = doc.y
+
+            // Add another page if the row does not fit
+            if (rowY + rowHeight > doc.page.height - 50) {
+                doc.addPage()
+                drawTableHeader()
+            }
+
+            const currentRowY = doc.y
+
+            // Book name
+            doc.font('Helvetica')
+                .fontSize(11)
+                .fillColor('#1c1917')
+                .text(
+                    item.productName,
+                    columns[0].x + 10,
+                    currentRowY + 13,
+                    {
+                        width: columns[0].width - 20
+                    }
+                )
+
+            // Author
+            if (item.author) {
+                doc.font('Helvetica')
+                    .fontSize(9)
+                    .fillColor('#78716c')
+                    .text(
+                        item.author,
+                        columns[0].x + 10,
+                        currentRowY + 30,
+                        {
+                            width: columns[0].width - 20
+                        }
+                    )
+            }
+
+            // Cancellation status
+            if (cancelledItem) {
+                doc.font('Helvetica-Bold')
+                    .fontSize(8)
+                    .fillColor('#dc2626')
+                    .text(
+                        'CANCELLED',
+                        columns[0].x + 10,
+                        currentRowY + (item.author ? 42 : 30),
+                        {
+                            width: columns[0].width - 20
+                        }
+                    )
+            }
+
+            // Quantity
+            doc.font('Helvetica')
+                .fontSize(11)
+                .fillColor('#1c1917')
+                .text(
+                    String(item.quantity),
+                    columns[1].x + 5,
+                    currentRowY + 20,
+                    {
+                        width: columns[1].width - 10,
+                        align: 'center'
+                    }
+                )
+
+            // Unit price
+            doc.text(
+                formatAmount(item.price),
+                columns[2].x + 5,
+                currentRowY + 20,
+                {
+                    width: columns[2].width - 15,
+                    align: 'right'
+                }
+            )
+
+            // Total price
+            doc.text(
+                formatAmount(item.totalPrice),
+                columns[3].x + 5,
+                currentRowY + 20,
+                {
+                    width: columns[3].width - 15,
+                    align: 'right'
+                }
+            )
+
+            // Bottom border
+            doc.moveTo(tableX, currentRowY + rowHeight)
+                .lineTo(tableX + tableWidth, currentRowY + rowHeight)
+                .strokeColor('#e7e5e4')
+                .stroke()
+
+            doc.y = currentRowY + rowHeight
+        })
+
+        doc.moveDown(1)
+
+
+        // Amount summary
+        doc.moveDown()
+
+        doc.font('Helvetica-Bold')
+            .fontSize(12)
+            .text('AMOUNT SUMMARY')
+
+        doc.moveDown(0.5)
+
+        const subtotal = order.orderStatus === 'Cancelled'
+            ? 0
+            : order.subtotal
+
+        const grandTotal = order.orderStatus === 'Cancelled'
+            ? 0
+            : order.finalAmount
+
+        doc.font('Helvetica')
+            .fontSize(10)
+            .text(`Subtotal: ${formatAmount(subtotal)}`)
+            .text(`Shipping: ${order.shippingCharge === 0 ? 'Free' : formatAmount(order.shippingCharge)}`)
+            .text(`Discount: - ${formatAmount(order.discount)}`)
+
+        doc.moveDown(0.5)
+
+        doc.font('Helvetica-Bold')
+            .fontSize(13)
+            .text(`Grand Total: ${formatAmount(grandTotal)}`)
+
+        doc.moveDown(3)
+
+        // Footer
+        doc.font('Helvetica')
+            .fontSize(9)
+            .fillColor('#78716c')
+            .text(
+                'Thank you for shopping with The Untold Stories!',
+                50,
+                doc.y + 30,
+                {
+                    width: 495,
+                    align: 'center'
+                }
+            )
+
+        // Finish PDF generation
+        doc.end()
+
+    } catch (error) {
+        console.error('Invoice download error:', error)
+        res.status(500).render('500')
+    }
+}
+
+
+module.exports = {
+    placeOrder,
+    loadOrderSuccess,
+    loadMyOrders,
+    loadOrderDetails,
+    cancelOrder,
+    cancelItem,
+    downloadInvoice
+}
+
