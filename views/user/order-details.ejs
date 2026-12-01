@@ -244,12 +244,17 @@
                                 <%= order.orderItems.length %> Items, <%= totalCopies %> Copies
                             </span>
                         </div>
-                        <button
-                            class="inline-flex items-center gap-1.5 text-stone-500 hover:text-stone-800 text-[11px] font-semibold uppercase tracking-wider transition-colors px-2.5 py-1 border border-stone-300 rounded hover:border-stone-400 bg-white/50"
-                            type="button">
-                            <i class="fa-solid fa-ban text-[10px]"></i>
-                            Cancel Order
-                        </button>
+
+                        <% if (order.orderStatus !== 'Cancelled' && order.orderStatus !== 'Delivered' && order.orderStatus !== 'Shipped') { %>
+                            <button
+                                onclick="openCancelOrderModal()"
+                                class="inline-flex items-center gap-1.5 text-stone-500 hover:text-red-700 text-[11px] font-semibold uppercase tracking-wider transition-colors px-2.5 py-1 border border-stone-300 rounded hover:border-red-300 bg-white/50"
+                                type="button">
+                                <i class="fa-solid fa-ban text-[10px]"></i>
+                                Cancel Order
+                            </button>
+                        <% } %>
+
                     </div>
                     <!-- Book Item Cards 2-Column Grid -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -504,6 +509,19 @@
                             <p class="text-sm text-stone-600">
                                 Payment: <%= order.paymentMethod %>
                             </p>
+                            <p class="text-sm text-stone-600 mt-1">
+                                Payment Status:
+                                <span class="font-semibold">
+                                    <%= order.paymentStatus %>
+                                </span>
+                            </p>
+                            <p class="text-sm text-stone-600 mt-1">
+                                Order Status:
+                                <span class="<%= order.orderStatus === 'Cancelled' ? 'text-red-600 font-semibold' : 'text-green-700 font-semibold' %>">
+                                    <%= order.orderStatus %>
+                                </span>
+                            </p>
+                            
                         </div>
                     </div>
                     <!-- Product Table -->
@@ -547,7 +565,7 @@
                         <div class="w-full sm:w-72 space-y-3 text-sm">
                             <div class="flex justify-between text-stone-600">
                                 <span>Subtotal</span>
-                                <span>₹<%= order.subtotal.toFixed(2) %></span>
+                                <span>₹<%= order.orderStatus === 'Cancelled' ? '0.00' : order.subtotal.toFixed(2) %></span>
                             </div>
                             <div class="flex justify-between text-stone-600">
                                 <span>Shipping</span>
@@ -561,7 +579,7 @@
                             </div>
                             <div class="flex justify-between border-t border-stone-300 pt-3 text-base font-bold text-stone-900">
                                 <span>Grand Total</span>
-                                <span>₹<%= order.finalAmount.toFixed(2) %></span>
+                                <span>₹<%= order.orderStatus === 'Cancelled' ? '0.00' : order.finalAmount.toFixed(2) %></span>
                             </div>
                         </div>
                     </div>
@@ -572,11 +590,225 @@
             </div>
         </div>
 
+        <!-- Cancel Order Modal -->
+        <div id="cancelOrderModal"
+            class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+            <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold text-stone-800">
+                        Cancel Order
+                    </h2>
+                    <button type="button"
+                        onclick="closeCancelOrderModal()"
+                        class="text-stone-400 hover:text-stone-700">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <p class="text-sm text-stone-600 mb-4">
+                    Are you sure you want to cancel this order? Please tell us why.
+                </p>
+                <form id="cancelOrderForm" novalidate>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-stone-700 mb-3">
+                            Reason for cancellation
+                            <span class="text-red-600">*</span>
+                        </label>
+                        <p class="text-xs text-stone-500 mb-3">
+                            Please select a reason for cancelling your order.
+                        </p>
+                        <div class="space-y-3">
+                            <% const cancellationReasons = [
+                                'Ordered by mistake',
+                                'Found a better price elsewhere',
+                                'Delivery is taking too long',
+                                'Want to change or update my order',
+                                'No longer need this product',
+                                'Other'
+                            ] %>
+                            <% cancellationReasons.forEach((reason) => { %>
+                                <label class="flex items-center gap-3 text-sm text-stone-600 cursor-pointer">
+                                    <input
+                                        type="radio"
+                                        name="cancellationReason"
+                                        value="<%= reason %>"
+                                        class="accent-stone-800"
+                                        required
+                                    >
+                                    <%= reason %>
+                                </label>
+                            <% }) %>
+                        </div>
+                    </div>
+
+                    <div id="otherReasonContainer" class="mb-4 hidden">
+                        <label for="otherCancellationReason"
+                            class="block text-sm font-medium text-stone-700 mb-2">
+                            Please specify your reason
+                            <span class="text-red-600">*</span>
+                        </label>
+
+                        <textarea
+                            id="otherCancellationReason"
+                            name="otherCancellationReason"
+                            rows="3"
+                            maxlength="500"
+                            placeholder="Tell us why you want to cancel..."
+                            class="w-full border border-stone-300 rounded-md p-3 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 resize-none"></textarea>
+                    </div>
+
+                    <div class="flex justify-end gap-3 mt-5">
+                        <button type="button"
+                            onclick="closeCancelOrderModal()"
+                            class="px-4 py-2 text-sm font-medium text-stone-600 border border-stone-300 rounded hover:bg-stone-50">
+                            Keep Order
+                        </button>
+                        <button type="submit"
+                            class="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded hover:bg-red-700">
+                            Confirm Cancellation
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         <%- include('../partials/user/footer') %>
 
 </body>
 
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
+    // Order Modal
+    const cancelOrderModal = document.getElementById('cancelOrderModal')
+    const cancelOrderForm = document.getElementById('cancelOrderForm')
+
+    function openCancelOrderModal() {
+        cancelOrderModal.classList.remove('hidden')
+        cancelOrderModal.classList.add('flex')
+    }
+
+    function closeCancelOrderModal() {
+        cancelOrderModal.classList.add('hidden')
+        cancelOrderModal.classList.remove('flex')
+
+        cancelOrderForm.reset()
+
+        otherReasonContainer.classList.add('hidden')
+        otherCancellationReason.required = false
+    }
+
+    cancelOrderModal.addEventListener('click', (event) => {
+        if (event.target === cancelOrderModal) {
+            closeCancelOrderModal()
+        }
+    })
+
+
+
+
+    // Cancellation reason handling
+    const cancellationReasonInputs = document.querySelectorAll(
+        'input[name="cancellationReason"]'
+    )
+
+    const otherReasonContainer = document.getElementById('otherReasonContainer')
+    const otherCancellationReason = document.getElementById('otherCancellationReason')
+
+    cancellationReasonInputs.forEach((input) => {
+        input.addEventListener('change', () => {
+
+            if (input.value === 'Other' && input.checked) {
+                otherReasonContainer.classList.remove('hidden')
+                otherCancellationReason.required = true
+            } else if (input.checked) {
+                otherReasonContainer.classList.add('hidden')
+                otherCancellationReason.required = false
+                otherCancellationReason.value = ''
+            }
+
+        })
+    })
+
+
+    // Cancel order form submission
+    cancelOrderForm.addEventListener('submit', async (event) => {
+        event.preventDefault()
+
+        const selectedReason = document.querySelector(
+            'input[name="cancellationReason"]:checked'
+        )
+
+        if (!selectedReason) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Reason Required',
+                text: 'Please select a reason for cancelling your order.'
+            })
+            return
+        }
+
+        if (
+            selectedReason.value === 'Other' &&
+            !otherCancellationReason.value.trim()
+        ) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Reason Required',
+                text: 'Please enter your reason for cancelling the order.'
+            })
+            return
+        }
+
+        try {
+            const response = await fetch(
+                '/order/<%= order.orderId %>/cancelOrder',
+                {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        cancellationReason: selectedReason.value,
+                        otherCancellationReason: otherCancellationReason.value.trim()
+                    })
+                }
+            )
+
+            const result = await response.json()
+
+            if (!response.ok) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Cancellation Failed',
+                    text: result.message
+                })
+                return
+            }
+
+            await Swal.fire({
+                icon: 'success',
+                title: 'Order Cancelled',
+                text: result.message,
+                confirmButtonColor: '#292524'
+            })
+
+            window.location.reload()
+
+        } catch (error) {
+            console.error('Order cancellation error:', error)
+
+            Swal.fire({
+                icon: 'error',
+                title: 'Something Went Wrong',
+                text: 'Unable to cancel your order. Please try again.'
+            })
+        }
+    })
+
+
+
+
+
+    // Invoice modal
     const invoiceModal = document.getElementById('invoiceModal')
 
     function openInvoiceModal() {
@@ -589,19 +821,21 @@
         invoiceModal.classList.remove('flex')
     }
 
-    // Close modal when clicking outside
     invoiceModal.addEventListener('click', (event) => {
         if (event.target === invoiceModal) {
             closeInvoiceModal()
         }
     })
 
-    // Close modal using Escape key
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && !invoiceModal.classList.contains('hidden')) {
             closeInvoiceModal()
         }
     })
+
+
+
+
 
 </script>
 

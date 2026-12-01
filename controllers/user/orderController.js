@@ -287,6 +287,147 @@ const loadOrderDetails = async (req, res) => {
 
 
 
+
+const cancelOrder = async (req, res) => {
+    const session = await mongoose.startSession()
+
+    try {
+        const userId = req.session.user.id
+        const orderId = req.params.orderId
+
+        const cancellationReason = req.body.cancellationReason
+        const otherCancellationReason = req.body.otherCancellationReason
+
+        const allowedReasons = [
+            'Ordered by mistake',
+            'Found a better price elsewhere',
+            'Delivery is taking too long',
+            'Want to change or update my order',
+            'No longer need this product',
+            'Other'
+        ]
+
+        // Validate the selected reason
+        if (!allowedReasons.includes(cancellationReason)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please select a valid cancellation reason'
+            })
+        }
+
+        let finalCancellationReason = cancellationReason
+
+        if (cancellationReason === 'Other') {
+            if (
+                typeof otherCancellationReason !== 'string' ||
+                !otherCancellationReason.trim()
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Please provide a cancellation reason'
+                })
+            }
+
+            finalCancellationReason = otherCancellationReason.trim()
+
+            if (finalCancellationReason.length > 500) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Cancellation reason cannot exceed 500 characters'
+                })
+            }
+        }
+
+        await session.withTransaction(async () => {
+            // Find the order belonging to the logged-in customer
+            const order = await Order.findOne({
+                orderId,
+                user: userId
+            }).session(session)
+
+            if (!order) {
+                const error = new Error('Order not found')
+                error.statusCode = 404
+                throw error
+            }
+
+            // Check whether the order can still be cancelled
+            if (!['Confirmed', 'Packed'].includes(order.orderStatus)) {
+                const error = new Error(
+                    'This order can no longer be cancelled'
+                )
+                error.statusCode = 400
+                throw error
+            }
+
+            // Update the order status and cancellation reason
+            const updateResult = await Order.updateOne(
+                {
+                    _id: order._id,
+                    user: userId,
+                    orderStatus: { $in: ['Confirmed', 'Packed'] }
+                },
+                {
+                    $set: {
+                        orderStatus: 'Cancelled',
+                        cancellationReason: finalCancellationReason
+                    }
+                },
+                { session }
+            )
+
+            if (updateResult.modifiedCount === 0) {
+                const error = new Error(
+                    'This order can no longer be cancelled'
+                )
+                error.statusCode = 400
+                throw error
+            }
+
+            // Restore stock for every product in the order
+            for (const item of order.orderItems) {
+                const stockUpdate = await Product.updateOne(
+                    { _id: item.product },
+                    {
+                        $inc: {
+                            quantity: item.quantity
+                        }
+                    },
+                    { session }
+                )
+
+                if (stockUpdate.matchedCount === 0) {
+                    throw new Error(
+                        'Unable to restore stock for a product in this order'
+                    )
+                }
+            }
+        })
+
+        return res.status(200).json({
+            success: true,
+            message: 'Your order has been cancelled successfully'
+        })
+
+    } catch (error) {
+        console.error('Order cancellation error:', error)
+
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.statusCode
+                ? error.message
+                : 'Something went wrong while cancelling your order'
+        })
+
+    } finally {
+        await session.endSession()
+    }
+}
+
+
+
+
+
 const downloadInvoice = async (req, res) => {
     try {
         const userId = req.session.user.id
@@ -392,7 +533,9 @@ const downloadInvoice = async (req, res) => {
         const invoiceDetails = [
             `Order ID: ${order.orderId}`,
             `Date: ${new Date(order.createdAt).toLocaleDateString('en-IN')}`,
-            `Payment: ${order.paymentMethod}`
+            `Payment: ${order.paymentMethod}`,
+            `Payment Status: ${order.paymentStatus}`,
+            `Order Status: ${order.orderStatus}`
         ].join('\n')
 
         doc.font('Helvetica')
@@ -413,8 +556,6 @@ const downloadInvoice = async (req, res) => {
         doc.fillColor('#000000')
 
 
-        // Ordered products
-        
         // Ordered Products - Invoice Table
 
         doc.moveDown()
@@ -572,9 +713,17 @@ const downloadInvoice = async (req, res) => {
 
         doc.moveDown(0.5)
 
+        const subtotal = order.orderStatus === 'Cancelled'
+            ? 0
+            : order.subtotal
+
+        const grandTotal = order.orderStatus === 'Cancelled'
+            ? 0
+            : order.finalAmount
+
         doc.font('Helvetica')
             .fontSize(10)
-            .text(`Subtotal: ${formatAmount(order.subtotal)}`)
+            .text(`Subtotal: ${formatAmount(subtotal)}`)
             .text(`Shipping: ${order.shippingCharge === 0 ? 'Free' : formatAmount(order.shippingCharge)}`)
             .text(`Discount: - ${formatAmount(order.discount)}`)
 
@@ -582,7 +731,7 @@ const downloadInvoice = async (req, res) => {
 
         doc.font('Helvetica-Bold')
             .fontSize(13)
-            .text(`Grand Total: ${formatAmount(order.finalAmount)}`)
+            .text(`Grand Total: ${formatAmount(grandTotal)}`)
 
         doc.moveDown(3)
 
@@ -615,6 +764,7 @@ module.exports = {
     loadOrderSuccess,
     loadMyOrders,
     loadOrderDetails,
+    cancelOrder,
     downloadInvoice
 }
 

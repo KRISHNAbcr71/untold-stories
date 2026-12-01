@@ -145,7 +145,29 @@ const orderSchema = new mongoose.Schema({
         type: String,
         enum: ['Confirmed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'],
         default: 'Confirmed'
-    }
+    },
+    cancellationReason: {
+        type: String,
+        trim: true
+    },
+    cancelledItems: [
+        {
+            product: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: 'Product',
+                required: true
+            },
+            reason: {
+                type: String,
+                trim: true,
+                required: true
+            },
+            cancelledAt: {
+                type: Date,
+                default: Date.now
+            }
+        }
+    ]
 }, { timestamps: true })
 
 module.exports = mongoose.model('Order', orderSchema)
