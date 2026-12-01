@@ -84,6 +84,7 @@ router.get('/orderSuccess/:id',isAuthenticated, orderController.loadOrderSuccess
 router.get('/orders',isAuthenticated,orderController.loadMyOrders)
 router.get('/order/:orderId',isAuthenticated,orderController.loadOrderDetails)
 router.patch('/order/:orderId/cancelOrder',isAuthenticated,orderController.cancelOrder)
+router.patch('/order/:orderId/cancelItem/:orderItemId',isAuthenticated,orderController.cancelItem)
 router.get('/order/:orderId/invoice',isAuthenticated,orderController.downloadInvoice)
 
 module.exports = router

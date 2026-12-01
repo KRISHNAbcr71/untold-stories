@@ -129,6 +129,7 @@
                     const currentStepIndex = trackingSteps.findIndex(
                         step => step.name === order.orderStatus)
                     const isCancelled = order.orderStatus === 'Cancelled'
+                    const canCancelItems = ['Confirmed', 'Packed'].includes(order.orderStatus)
 
 
                     const totalCopies = order.orderItems.reduce(
@@ -141,7 +142,7 @@
                                 Order Details
                             </h1>
                             <span
-                                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200/80">
+                                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border <%= statusClass %>">
                                 <i class="fa-solid fa-check text-[10px]"></i>
                                 <%= order.orderStatus %>
                             </span>
@@ -258,7 +259,15 @@
                     </div>
                     <!-- Book Item Cards 2-Column Grid -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <% order.orderItems.forEach(item => { %>
+                        <%
+                        order.orderItems.forEach(item => {
+                            const cancelledItem =
+                            order.orderStatus === 'Cancelled' ||
+                            order.cancelledItems.some(
+                                cancelledItem =>
+                                cancelledItem.orderItemId?.toString() === item._id.toString()
+                            )
+                        %>
                             <article class="bg-white border border-[#EBE5DC] rounded-xl p-4 flex gap-4 hover:shadow-xs transition-shadow">
                                 <!-- Book Image -->
                                 <div class="w-20 h-24 shrink-0 bg-stone-100 rounded-lg overflow-hidden border border-stone-200 flex items-center justify-center relative">
@@ -279,6 +288,12 @@
                                         <p class="text-sm font-semibold text-stone-900 mt-1.5">
                                             ₹<%= item.totalPrice.toLocaleString('en-IN') %>
                                         </p>
+                                        <% if (cancelledItem) { %>
+                                            <span class="inline-flex items-center gap-1 mt-2 px-2 py-1 rounded bg-red-50 text-red-700 text-[10px] font-bold uppercase tracking-wider">
+                                                <i class="fa-solid fa-circle-xmark"></i>
+                                                Cancelled
+                                            </span>
+                                        <% } %>
                                         <p class="text-[11px] text-stone-500 mt-0.5">
                                             <span class="uppercase tracking-wider font-medium text-stone-400">
                                                 UNIT:
@@ -292,12 +307,15 @@
                                         </p>
                                     </div>
                                     <!-- Cancel Item (Functionality will be implemented later) -->
+                                     <% if(canCancelItems && !cancelledItem){ %>
                                     <button
                                         class="text-left text-[11px] text-stone-400 hover:text-red-700 flex items-center gap-1 transition-colors mt-2"
-                                        type="button">
+                                        type="button"
+                                        onclick="openCancelItemModal('<%= item._id %>')">
                                         <i class="fa-solid fa-xmark text-[10px]"></i>
                                         Cancel Item
                                     </button>
+                                    <%}%>
                                 </div>
                             </article>
                         <% }) %>
@@ -535,29 +553,48 @@
                                     <th class="py-3 px-3 text-right">Total</th>
                                 </tr>
                             </thead>
+                            
                             <tbody>
-                                <% order.orderItems.forEach(item => { %>
+                                <% order.orderItems.forEach(item => {
+                                    const cancelledItem =
+                                        order.orderStatus === 'Cancelled' ||
+                                        order.cancelledItems.some(
+                                            cancelledItem =>
+                                                cancelledItem.orderItemId.toString() === item._id.toString()
+                                        )
+                                %>
                                     <tr class="border-b border-stone-200">
                                         <td class="py-3 px-3">
                                             <p class="font-semibold text-stone-900">
                                                 <%= item.productName %>
                                             </p>
+
                                             <p class="text-xs text-stone-500">
                                                 <%= item.author || '' %>
                                             </p>
+
+                                            <% if (cancelledItem) { %>
+                                                <span class="inline-block mt-1 px-2 py-1 rounded bg-red-50 text-red-700 text-[10px] font-bold uppercase tracking-wider">
+                                                    Cancelled
+                                                </span>
+                                            <% } %>
                                         </td>
+
                                         <td class="py-3 px-3 text-center">
                                             <%= item.quantity %>
                                         </td>
+
                                         <td class="py-3 px-3 text-right">
                                             ₹<%= item.price.toFixed(2) %>
                                         </td>
+
                                         <td class="py-3 px-3 text-right font-medium">
                                             ₹<%= item.totalPrice.toFixed(2) %>
                                         </td>
                                     </tr>
                                 <% }) %>
                             </tbody>
+
                         </table>
                     </div>
                     <!-- Amount Summary -->
@@ -671,8 +708,76 @@
             </div>
         </div>
 
-        <%- include('../partials/user/footer') %>
 
+        <!-- Cancel Item Modal -->
+        <div id="cancelItemModal"
+            class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+            <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold text-stone-800">
+                        Cancel Item
+                    </h2>
+                    <button type="button"
+                        onclick="closeCancelItemModal()"
+                        class="text-stone-400 hover:text-stone-700">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <p class="text-sm text-stone-600 mb-4">
+                    Are you sure you want to cancel this item? Please tell us why.
+                </p>
+                <form id="cancelItemForm" novalidate>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-stone-700 mb-3">
+                            Reason for cancellation
+                            <span class="text-red-600">*</span>
+                        </label>
+                        <p class="text-xs text-stone-500 mb-3">
+                            Please select a reason for cancelling this item.
+                        </p>
+                        <div class="space-y-3">
+                            <% cancellationReasons.forEach((reason) => { %>
+                                <label class="flex items-center gap-3 text-sm text-stone-600 cursor-pointer">
+                                    <input
+                                        type="radio"
+                                        name="itemCancellationReason"
+                                        value="<%= reason %>"
+                                        class="accent-stone-800"
+                                        required >
+                                    <%= reason %>
+                                </label>
+                            <% }) %>
+                        </div>
+                    </div>
+                    <div id="otherItemReasonContainer" class="mb-4 hidden">
+                        <label for="otherItemCancellationReason"
+                            class="block text-sm font-medium text-stone-700 mb-2">
+                            Please specify your reason
+                            <span class="text-red-600">*</span>
+                        </label>
+                        <textarea
+                            id="otherItemCancellationReason"
+                            name="otherItemCancellationReason"
+                            rows="3"
+                            maxlength="500"
+                            placeholder="Tell us why you want to cancel this item..."
+                            class="w-full border border-stone-300 rounded-md p-3 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 resize-none"></textarea>
+                    </div>
+                    <div class="flex justify-end gap-3 mt-5">
+                        <button type="button"
+                            onclick="closeCancelItemModal()"
+                            class="px-4 py-2 text-sm font-medium text-stone-600 border border-stone-300 rounded hover:bg-stone-50">
+                            Keep Item
+                        </button>
+                        <button type="submit"
+                            class="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded hover:bg-red-700">
+                            Confirm Cancellation
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    <%- include('../partials/user/footer') %>
 </body>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -803,6 +908,162 @@
             })
         }
     })
+
+
+
+
+    // Cancel Item Modal
+    const cancelItemModal = document.getElementById('cancelItemModal')
+    const cancelItemForm = document.getElementById('cancelItemForm')
+
+    const otherItemReasonContainer = document.getElementById('otherItemReasonContainer')
+    const otherItemCancellationReason = document.getElementById('otherItemCancellationReason')
+
+    let selectedOrderItemId = null
+
+    function openCancelItemModal(itemId) {
+        selectedOrderItemId = itemId
+
+        cancelItemForm.reset()
+
+        otherItemReasonContainer.classList.add('hidden')
+        otherItemCancellationReason.required = false
+
+        cancelItemModal.classList.remove('hidden')
+        cancelItemModal.classList.add('flex')
+    }
+
+    function closeCancelItemModal() {
+        cancelItemModal.classList.add('hidden')
+        cancelItemModal.classList.remove('flex')
+
+        cancelItemForm.reset()
+
+        otherItemReasonContainer.classList.add('hidden')
+        otherItemCancellationReason.required = false
+
+        selectedOrderItemId = null
+    }
+
+    // Close modal when clicking outside
+    cancelItemModal.addEventListener('click', (event) => {
+        if (event.target === cancelItemModal) {
+            closeCancelItemModal()
+        }
+    })
+
+
+
+
+    // Item cancellation reason handling
+    const itemCancellationReasonInputs = document.querySelectorAll(
+        'input[name="itemCancellationReason"]'
+    )
+
+    itemCancellationReasonInputs.forEach((input) => {
+        input.addEventListener('change', () => {
+
+            if (input.value === 'Other' && input.checked) {
+                otherItemReasonContainer.classList.remove('hidden')
+                otherItemCancellationReason.required = true
+            } else if (input.checked) {
+                otherItemReasonContainer.classList.add('hidden')
+                otherItemCancellationReason.required = false
+                otherItemCancellationReason.value = ''
+            }
+
+        })
+    })
+
+
+
+
+
+    // Cancel item form submission
+    cancelItemForm.addEventListener('submit', async (event) => {
+        event.preventDefault()
+
+        const selectedReason = document.querySelector(
+            'input[name="itemCancellationReason"]:checked'
+        )
+
+        if (!selectedReason) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Reason Required',
+                text: 'Please select a reason for cancelling this item.'
+            })
+            return
+        }
+
+        if (
+            selectedReason.value === 'Other' &&
+            !otherItemCancellationReason.value.trim()
+        ) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Reason Required',
+                text: 'Please enter your reason for cancelling this item.'
+            })
+            return
+        }
+
+        if (!selectedOrderItemId) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Unable to Cancel',
+                text: 'Could not identify the selected item. Please try again.'
+            })
+            return
+        }
+
+        try {
+            const response = await fetch(
+                `/order/<%= order.orderId %>/cancelItem/${selectedOrderItemId}`,
+                {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        cancellationReason: selectedReason.value,
+                        otherCancellationReason: otherItemCancellationReason.value.trim()
+                    })
+                }
+            )
+
+            const result = await response.json()
+
+            if (!response.ok) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Cancellation Failed',
+                    text: result.message
+                })
+                return
+            }
+
+            await Swal.fire({
+                icon: 'success',
+                title: 'Item Cancelled',
+                text: result.message,
+                confirmButtonColor: '#292524'
+            })
+
+            window.location.reload()
+
+        } catch (error) {
+            console.error('Item cancellation error:', error)
+
+            Swal.fire({
+                icon: 'error',
+                title: 'Something Went Wrong',
+                text: 'Unable to cancel this item. Please try again.'
+            })
+        }
+    })
+
+
 
 
 

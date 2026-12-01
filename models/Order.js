@@ -150,12 +150,37 @@ const orderSchema = new mongoose.Schema({
         type: String,
         trim: true
     },
+    
     cancelledItems: [
         {
+            orderItemId: {
+                type: mongoose.Schema.Types.ObjectId,
+                required: true
+            },
             product: {
                 type: mongoose.Schema.Types.ObjectId,
                 ref: 'Product',
                 required: true
+            },
+            productName: {
+                type: String,
+                required: true,
+                trim: true
+            },
+            quantity: {
+                type: Number,
+                required: true,
+                min: 1
+            },
+            price: {
+                type: Number,
+                required: true,
+                min: 0
+            },
+            totalPrice: {
+                type: Number,
+                required: true,
+                min: 0
             },
             reason: {
                 type: String,
@@ -168,6 +193,7 @@ const orderSchema = new mongoose.Schema({
             }
         }
     ]
+
 }, { timestamps: true })
 
 module.exports = mongoose.model('Order', orderSchema)

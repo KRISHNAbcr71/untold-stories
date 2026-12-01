@@ -84,7 +84,7 @@
                                     TOTAL VALUATION
                                 </div>
                                 <div class="font-semibold text-[#1e1915] mt-0.5">
-                                    ₹<%= order.finalAmount.toLocaleString('en-IN') %>
+                                    ₹<%= order.orderStatus === 'Cancelled' ? '0.00' : order.finalAmount.toLocaleString('en-IN') %>
                                 </div>
                             </div>
 

@@ -23,11 +23,11 @@ const placeOrder = async (req, res) => {
 
     try {
         session = await mongoose.startSession()
-        
-        await session.withTransaction(async ()=>{
+
+        await session.withTransaction(async () => {
             const userId = req.session.user.id
             const cart = await Cart.findOne({
-                user:userId
+                user: userId
             })
                 .populate('items.product')
                 .session(session)
@@ -146,7 +146,7 @@ const placeOrder = async (req, res) => {
                     paymentMethod: 'COD',
                     paymentStatus: 'Pending',
                     orderStatus: 'Confirmed'
-                }],{ session }
+                }], { session }
             )
 
             cart.items = []
@@ -160,7 +160,7 @@ const placeOrder = async (req, res) => {
             orderId: createdOrderId
         })
 
-    
+
     } catch (error) {
         console.error('Order placement error:', error)
         return res.status(error.statusCode || 500).json({
@@ -384,8 +384,18 @@ const cancelOrder = async (req, res) => {
                 throw error
             }
 
-            // Restore stock for every product in the order
+            // Restore stock only for items that have not already been cancelled
             for (const item of order.orderItems) {
+
+                const alreadyCancelled = order.cancelledItems.some(
+                    cancelledItem =>
+                        cancelledItem.orderItemId.toString() === item._id.toString()
+                )
+
+                if (alreadyCancelled) {
+                    continue
+                }
+
                 const stockUpdate = await Product.updateOne(
                     { _id: item.product },
                     {
@@ -402,6 +412,7 @@ const cancelOrder = async (req, res) => {
                     )
                 }
             }
+
         })
 
         return res.status(200).json({
@@ -425,6 +436,188 @@ const cancelOrder = async (req, res) => {
 }
 
 
+
+
+const cancelItem = async (req, res) => {
+    const session = await mongoose.startSession()
+
+    try {
+        const userId = req.session.user.id
+        const orderId = req.params.orderId
+        const orderItemId = req.params.orderItemId
+
+        const cancellationReason = req.body.cancellationReason
+        const otherCancellationReason = req.body.otherCancellationReason
+
+        const allowedReasons = [
+            'Ordered by mistake',
+            'Found a better price elsewhere',
+            'Delivery is taking too long',
+            'Want to change or update my order',
+            'No longer need this product',
+            'Other'
+        ]
+
+        // Validate the selected reason
+        if (!allowedReasons.includes(cancellationReason)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please select a valid cancellation reason'
+            })
+        }
+
+        let finalCancellationReason = cancellationReason
+
+        if (cancellationReason === 'Other') {
+            if (
+                typeof otherCancellationReason !== 'string' ||
+                !otherCancellationReason.trim()
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Please provide a cancellation reason'
+                })
+            }
+
+            finalCancellationReason = otherCancellationReason.trim()
+
+            if (finalCancellationReason.length > 500) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Cancellation reason cannot exceed 500 characters'
+                })
+            }
+        }
+
+        // Validate the order item ID
+        if (!mongoose.Types.ObjectId.isValid(orderItemId)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid order item'
+            })
+        }
+
+        await session.withTransaction(async () => {
+
+            // Find the order belonging to the logged-in customer
+            const order = await Order.findOne({
+                orderId,
+                user: userId
+            }).session(session)
+
+            if (!order) {
+                const error = new Error('Order not found')
+                error.statusCode = 404
+                throw error
+            }
+
+            // Check whether the order can still be modified
+            if (!['Confirmed', 'Packed'].includes(order.orderStatus)) {
+                const error = new Error(
+                    'Items in this order can no longer be cancelled'
+                )
+                error.statusCode = 400
+                throw error
+            }
+
+            // Find the selected order item
+            const orderItem = order.orderItems.id(orderItemId)
+
+            if (!orderItem) {
+                const error = new Error('Order item not found')
+                error.statusCode = 404
+                throw error
+            }
+
+            // Check whether this item was already cancelled
+            const alreadyCancelled = order.cancelledItems.some(
+                item => item.orderItemId.toString() === orderItemId
+            )
+
+            if (alreadyCancelled) {
+                const error = new Error('This item has already been cancelled')
+                error.statusCode = 400
+                throw error
+            }
+
+            // Save the cancellation details
+            order.cancelledItems.push({
+                orderItemId: orderItem._id,
+                product: orderItem.product,
+                productName: orderItem.productName,
+                quantity: orderItem.quantity,
+                price: orderItem.price,
+                totalPrice: orderItem.totalPrice,
+                reason: finalCancellationReason
+            })
+
+            // Restore stock for the cancelled product
+            const stockUpdate = await Product.updateOne(
+                { _id: orderItem.product },
+                {
+                    $inc: {
+                        quantity: orderItem.quantity
+                    }
+                },
+                { session }
+            )
+
+            if (stockUpdate.matchedCount === 0) {
+                throw new Error(
+                    'Unable to restore stock for this product'
+                )
+            }
+
+            // Calculate subtotal using only active order items
+            const activeItems = order.orderItems.filter(item => {
+                return !order.cancelledItems.some(
+                    cancelledItem =>
+                        cancelledItem.orderItemId.toString() ===
+                        item._id.toString()
+                )
+            })
+
+            order.subtotal = activeItems.reduce(
+                (total, item) => total + item.totalPrice,
+                0
+            )
+
+            // Recalculate the final amount
+            order.finalAmount = Math.max(
+                0,
+                order.subtotal - order.discount
+            )
+
+            // Cancel the entire order if every item is cancelled
+            const allItemsCancelled = activeItems.length === 0
+
+            if (allItemsCancelled) {
+                order.orderStatus = 'Cancelled'
+            }
+
+            // Save all order changes
+            await order.save({ session })
+        })
+
+        return res.status(200).json({
+            success: true,
+            message: 'The item has been cancelled successfully'
+        })
+
+    } catch (error) {
+        console.error('Item cancellation error:', error)
+
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.statusCode
+                ? error.message
+                : 'Something went wrong while cancelling this item'
+        })
+
+    } finally {
+        await session.endSession()
+    }
+}
 
 
 
@@ -482,7 +675,7 @@ const downloadInvoice = async (req, res) => {
 
         doc.moveDown(1.5)
 
-        
+
         // Invoice To and Invoice Details - Two Column Layout
         const sectionY = doc.y
         const leftX = 50
@@ -534,8 +727,7 @@ const downloadInvoice = async (req, res) => {
             `Order ID: ${order.orderId}`,
             `Date: ${new Date(order.createdAt).toLocaleDateString('en-IN')}`,
             `Payment: ${order.paymentMethod}`,
-            `Payment Status: ${order.paymentStatus}`,
-            `Order Status: ${order.orderStatus}`
+            `Payment Status: ${order.paymentStatus}`
         ].join('\n')
 
         doc.font('Helvetica')
@@ -545,6 +737,17 @@ const downloadInvoice = async (req, res) => {
                 width: rightWidth,
                 align: 'right',
                 lineGap: 4
+            })
+
+        // Order Status
+        doc.font('Helvetica')
+            .fontSize(10)
+            .fillColor(
+                order.orderStatus === 'Cancelled' ? '#dc2626' : '#73685e'
+            )
+            .text(`Order Status: ${order.orderStatus}`, rightX, doc.y + 4, {
+                width: rightWidth,
+                align: 'right'
             })
 
         const rightEndY = doc.y
@@ -618,6 +821,13 @@ const downloadInvoice = async (req, res) => {
         // Draw product rows
         order.orderItems.forEach((item, index) => {
 
+            const cancelledItem =
+                order.orderStatus === 'Cancelled' ||
+                order.cancelledItems.some(
+                    cancelledItem =>
+                        cancelledItem.orderItemId.toString() === item._id.toString()
+                )
+
             const rowY = doc.y
 
             // Add another page if the row does not fit
@@ -650,6 +860,21 @@ const downloadInvoice = async (req, res) => {
                         item.author,
                         columns[0].x + 10,
                         currentRowY + 30,
+                        {
+                            width: columns[0].width - 20
+                        }
+                    )
+            }
+
+            // Cancellation status
+            if (cancelledItem) {
+                doc.font('Helvetica-Bold')
+                    .fontSize(8)
+                    .fillColor('#dc2626')
+                    .text(
+                        'CANCELLED',
+                        columns[0].x + 10,
+                        currentRowY + (item.author ? 42 : 30),
                         {
                             width: columns[0].width - 20
                         }
@@ -765,6 +990,7 @@ module.exports = {
     loadMyOrders,
     loadOrderDetails,
     cancelOrder,
+    cancelItem,
     downloadInvoice
 }
 
