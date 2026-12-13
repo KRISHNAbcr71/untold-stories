@@ -35,6 +35,31 @@ const orderItemSchema = new mongoose.Schema({
         type: Number,
         required: true,
         min: 0
+    },
+    returnStatus: {
+        type: String,
+        enum: [
+            'Not Requested',
+            'Return Requested',
+            'Return Approved',
+            'Return Rejected'
+        ],
+        default: 'Not Requested'
+    },
+    returnRequestType: {
+        type: String,
+        enum: ['Item', 'Order'],
+        default: null
+    },
+    returnReason: {
+        type: String,
+        trim: true
+    },
+    returnRequestedAt: {
+        type: Date
+    },
+    returnReviewedAt: {
+        type: Date
     }
 })
 
@@ -143,7 +168,7 @@ const orderSchema = new mongoose.Schema({
     },
     orderStatus: {
         type: String,
-        enum: ['Confirmed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'],
+        enum: ['Confirmed', 'Packed', 'Shipped', 'Delivered', 'Cancelled', 'Returned'],
         default: 'Confirmed'
     },
     cancellationReason: {

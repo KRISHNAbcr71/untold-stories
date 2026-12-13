@@ -203,23 +203,15 @@ const loadOrderSuccess = async (req, res) => {
 const loadMyOrders = async (req, res) => {
     try {
         const userId = req.session.user.id
-
-        // Get search term and current page
         const search = req.query.search?.trim() || ''
         const currentPage = Math.max(1, parseInt(req.query.page) || 1)
-
-        // Number of orders per page
         const limit = 2
-
-        // Calculate how many orders to skip
         const skip = (currentPage - 1) * limit
 
-        // Build the order query
         const query = {
             user: userId
         }
 
-        // Search by public Order ID
         if (search) {
             query.orderId = {
                 $regex: search,
@@ -227,13 +219,9 @@ const loadMyOrders = async (req, res) => {
             }
         }
 
-        // Get total matching orders
         const totalOrders = await Order.countDocuments(query)
-
-        // Calculate total pages
         const totalPages = Math.ceil(totalOrders / limit)
 
-        // Get orders for the current page
         const orders = await Order.find(query)
             .sort({ createdAt: -1 })
             .skip(skip)
@@ -263,20 +251,25 @@ const loadOrderDetails = async (req, res) => {
         const userId = req.session.user.id
         const orderId = req.params.orderId
 
-        // Find the order using its public Order ID
-        // Also verify that it belongs to the logged-in user
         const order = await Order.findOne({
             orderId: orderId,
             user: userId
         })
 
-        // If the order doesn't exist or doesn't belong to this user
         if (!order) {
             return res.status(404).render('404')
         }
 
-        // Render the Order Details page
-        res.render('order-details', { order })
+        res.render('order-details', {
+            order,
+            returnReasons: [
+                'Received a damaged book',
+                'Received the wrong book',
+                'Book condition not as expected',
+                'Missing pages or printing issues',
+                'Other'
+            ]
+        })
 
     } catch (error) {
         console.error('Error loading order details:', error)
@@ -294,7 +287,6 @@ const cancelOrder = async (req, res) => {
     try {
         const userId = req.session.user.id
         const orderId = req.params.orderId
-
         const cancellationReason = req.body.cancellationReason
         const otherCancellationReason = req.body.otherCancellationReason
 
@@ -307,7 +299,6 @@ const cancelOrder = async (req, res) => {
             'Other'
         ]
 
-        // Validate the selected reason
         if (!allowedReasons.includes(cancellationReason)) {
             return res.status(400).json({
                 success: false,
@@ -339,7 +330,6 @@ const cancelOrder = async (req, res) => {
         }
 
         await session.withTransaction(async () => {
-            // Find the order belonging to the logged-in customer
             const order = await Order.findOne({
                 orderId,
                 user: userId
@@ -351,7 +341,6 @@ const cancelOrder = async (req, res) => {
                 throw error
             }
 
-            // Check whether the order can still be cancelled
             if (!['Confirmed', 'Packed'].includes(order.orderStatus)) {
                 const error = new Error(
                     'This order can no longer be cancelled'
@@ -360,7 +349,6 @@ const cancelOrder = async (req, res) => {
                 throw error
             }
 
-            // Update the order status and cancellation reason
             const updateResult = await Order.updateOne(
                 {
                     _id: order._id,
@@ -370,7 +358,9 @@ const cancelOrder = async (req, res) => {
                 {
                     $set: {
                         orderStatus: 'Cancelled',
-                        cancellationReason: finalCancellationReason
+                        cancellationReason: finalCancellationReason,
+                        subtotal: 0,
+                        finalAmount: 0
                     }
                 },
                 { session }
@@ -384,7 +374,6 @@ const cancelOrder = async (req, res) => {
                 throw error
             }
 
-            // Restore stock only for items that have not already been cancelled
             for (const item of order.orderItems) {
 
                 const alreadyCancelled = order.cancelledItems.some(
@@ -445,7 +434,6 @@ const cancelItem = async (req, res) => {
         const userId = req.session.user.id
         const orderId = req.params.orderId
         const orderItemId = req.params.orderItemId
-
         const cancellationReason = req.body.cancellationReason
         const otherCancellationReason = req.body.otherCancellationReason
 
@@ -458,7 +446,6 @@ const cancelItem = async (req, res) => {
             'Other'
         ]
 
-        // Validate the selected reason
         if (!allowedReasons.includes(cancellationReason)) {
             return res.status(400).json({
                 success: false,
@@ -489,7 +476,6 @@ const cancelItem = async (req, res) => {
             }
         }
 
-        // Validate the order item ID
         if (!mongoose.Types.ObjectId.isValid(orderItemId)) {
             return res.status(400).json({
                 success: false,
@@ -498,8 +484,6 @@ const cancelItem = async (req, res) => {
         }
 
         await session.withTransaction(async () => {
-
-            // Find the order belonging to the logged-in customer
             const order = await Order.findOne({
                 orderId,
                 user: userId
@@ -511,7 +495,6 @@ const cancelItem = async (req, res) => {
                 throw error
             }
 
-            // Check whether the order can still be modified
             if (!['Confirmed', 'Packed'].includes(order.orderStatus)) {
                 const error = new Error(
                     'Items in this order can no longer be cancelled'
@@ -520,7 +503,6 @@ const cancelItem = async (req, res) => {
                 throw error
             }
 
-            // Find the selected order item
             const orderItem = order.orderItems.id(orderItemId)
 
             if (!orderItem) {
@@ -529,7 +511,6 @@ const cancelItem = async (req, res) => {
                 throw error
             }
 
-            // Check whether this item was already cancelled
             const alreadyCancelled = order.cancelledItems.some(
                 item => item.orderItemId.toString() === orderItemId
             )
@@ -540,7 +521,6 @@ const cancelItem = async (req, res) => {
                 throw error
             }
 
-            // Save the cancellation details
             order.cancelledItems.push({
                 orderItemId: orderItem._id,
                 product: orderItem.product,
@@ -551,7 +531,6 @@ const cancelItem = async (req, res) => {
                 reason: finalCancellationReason
             })
 
-            // Restore stock for the cancelled product
             const stockUpdate = await Product.updateOne(
                 { _id: orderItem.product },
                 {
@@ -568,7 +547,6 @@ const cancelItem = async (req, res) => {
                 )
             }
 
-            // Calculate subtotal using only active order items
             const activeItems = order.orderItems.filter(item => {
                 return !order.cancelledItems.some(
                     cancelledItem =>
@@ -582,20 +560,17 @@ const cancelItem = async (req, res) => {
                 0
             )
 
-            // Recalculate the final amount
             order.finalAmount = Math.max(
                 0,
                 order.subtotal - order.discount
             )
 
-            // Cancel the entire order if every item is cancelled
             const allItemsCancelled = activeItems.length === 0
 
             if (allItemsCancelled) {
                 order.orderStatus = 'Cancelled'
             }
 
-            // Save all order changes
             await order.save({ session })
         })
 
@@ -618,6 +593,239 @@ const cancelItem = async (req, res) => {
         await session.endSession()
     }
 }
+
+
+
+
+const requestOrderReturn = async (req, res) => {
+    try {
+        const userId = req.session.user.id
+        const orderId = req.params.orderId
+        const returnReason = req.body.returnReason
+        const otherReturnReason = req.body.otherOrderReturnReason
+
+        const allowedReasons = [
+            'Received a damaged book',
+            'Received the wrong book',
+            'Book condition not as expected',
+            'Missing pages or printing issues',
+            'Other'
+        ]
+
+        if (!allowedReasons.includes(returnReason)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please select a valid return reason'
+            })
+        }
+
+        let finalReturnReason = returnReason
+
+        if (returnReason === 'Other') {
+            if (
+                typeof otherReturnReason !== 'string' ||
+                !otherReturnReason.trim()
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Please provide a return reason'
+                })
+            }
+
+            finalReturnReason = otherReturnReason.trim()
+
+            if (finalReturnReason.length > 500) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Return reason cannot exceed 500 characters'
+                })
+            }
+        }
+
+        const order = await Order.findOne({
+            orderId,
+            user: userId
+        })
+
+        if (!order) {
+            return res.status(404).json({
+                success: false,
+                message: 'Order not found'
+            })
+        }
+
+        if (order.orderStatus !== 'Delivered') {
+            return res.status(400).json({
+                success: false,
+                message: 'Only delivered orders can be returned'
+            })
+        }
+
+        const eligibleItems = order.orderItems.filter((item) => {
+
+            const isCancelled = order.cancelledItems.some(
+                cancelledItem =>
+                    cancelledItem.orderItemId.toString() === item._id.toString()
+            )
+
+            return !isCancelled && item.returnStatus === 'Not Requested'
+        })
+
+        if (eligibleItems.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'No eligible items available for return'
+            })
+        }
+
+        eligibleItems.forEach((item) => {
+            item.returnStatus = 'Return Requested'
+            item.returnRequestType = 'Order'
+            item.returnReason = finalReturnReason
+            item.returnRequestedAt = new Date()
+        })
+
+        await order.save()
+
+        return res.status(200).json({
+            success: true,
+            message: `Return requests submitted successfully for ${eligibleItems.length} item(s)`
+        })
+
+    } catch (error) {
+        console.error('Whole-order return request error:', error)
+
+        return res.status(500).json({
+            success: false,
+            message: 'Something went wrong while submitting your return request'
+        })
+    }
+}
+
+
+
+
+const requestReturn = async (req, res) => {
+    try {
+        const userId = req.session.user.id
+        const orderId = req.params.orderId
+        const orderItemId = req.params.orderItemId
+        const returnReason = req.body.returnReason
+        const otherReturnReason = req.body.otherReturnReason
+
+        const allowedReasons = [
+            'Received a damaged book',
+            'Received the wrong book',
+            'Book condition not as expected',
+            'Missing pages or printing issues',
+            'Other'
+        ]
+
+        if (!allowedReasons.includes(returnReason)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please select a valid return reason'
+            })
+        }
+
+        let finalReturnReason = returnReason
+
+        if (returnReason === 'Other') {
+            if (
+                typeof otherReturnReason !== 'string' ||
+                !otherReturnReason.trim()
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Please provide a return reason'
+                })
+            }
+
+            finalReturnReason = otherReturnReason.trim()
+
+            if (finalReturnReason.length > 500) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Return reason cannot exceed 500 characters'
+                })
+            }
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(orderItemId)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid order item'
+            })
+        }
+
+        const order = await Order.findOne({
+            orderId,
+            user: userId
+        })
+
+        if (!order) {
+            return res.status(404).json({
+                success: false,
+                message: 'Order not found'
+            })
+        }
+
+        if (order.orderStatus !== 'Delivered') {
+            return res.status(400).json({
+                success: false,
+                message: 'Only delivered orders can be returned'
+            })
+        }
+
+        const orderItem = order.orderItems.id(orderItemId)
+
+        if (!orderItem) {
+            return res.status(404).json({
+                success: false,
+                message: 'Order item not found'
+            })
+        }
+
+        const alreadyCancelled = order.cancelledItems.some(
+            item => item.orderItemId.toString() === orderItemId
+        )
+
+        if (alreadyCancelled) {
+            return res.status(400).json({
+                success: false,
+                message: 'Cancelled items cannot be returned'
+            })
+        }
+
+        if (orderItem.returnStatus !== 'Not Requested') {
+            return res.status(400).json({
+                success: false,
+                message: 'A return request has already been submitted for this item'
+            })
+        }
+
+        orderItem.returnStatus = 'Return Requested'
+        orderItem.returnRequestType = 'Item'
+        orderItem.returnReason = finalReturnReason
+        orderItem.returnRequestedAt = new Date()
+
+        await order.save()
+
+        return res.status(200).json({
+            success: true,
+            message: 'Your return request has been submitted successfully'
+        })
+
+    } catch (error) {
+        console.error('Return request error:', error)
+
+        return res.status(500).json({
+            success: false,
+            message: 'Something went wrong while submitting your return request'
+        })
+    }
+}
+
 
 
 
@@ -879,6 +1087,18 @@ const downloadInvoice = async (req, res) => {
                             width: columns[0].width - 20
                         }
                     )
+            } else if (item.returnStatus === 'Return Approved') {
+                doc.font('Helvetica-Bold')
+                    .fontSize(8)
+                    .fillColor('#059669')
+                    .text(
+                        'RETURN APPROVED',
+                        columns[0].x + 10,
+                        currentRowY + (item.author ? 42 : 30),
+                        {
+                            width: columns[0].width - 20
+                        }
+                    )
             }
 
             // Quantity
@@ -991,6 +1211,8 @@ module.exports = {
     loadOrderDetails,
     cancelOrder,
     cancelItem,
+    requestOrderReturn,
+    requestReturn,
     downloadInvoice
 }
 

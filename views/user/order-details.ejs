@@ -131,6 +131,14 @@
                     const isCancelled = order.orderStatus === 'Cancelled'
                     const canCancelItems = ['Confirmed', 'Packed'].includes(order.orderStatus)
 
+                    const hasReturnableItems = order.orderItems.some(item => {
+                        const isItemCancelled = order.cancelledItems.some(
+                            cancelledItem =>
+                            cancelledItem.orderItemId?.toString() === item._id.toString()
+                        )
+                        return !isItemCancelled && item.returnStatus === 'Not Requested'
+                    })
+
 
                     const totalCopies = order.orderItems.reduce(
                         (total, item) => total + item.quantity, 0 )
@@ -245,15 +253,29 @@
                                 <%= order.orderItems.length %> Items, <%= totalCopies %> Copies
                             </span>
                         </div>
-
-                        <% if (order.orderStatus !== 'Cancelled' && order.orderStatus !== 'Delivered' && order.orderStatus !== 'Shipped') { %>
-                            <button
-                                onclick="openCancelOrderModal()"
-                                class="inline-flex items-center gap-1.5 text-stone-500 hover:text-red-700 text-[11px] font-semibold uppercase tracking-wider transition-colors px-2.5 py-1 border border-stone-300 rounded hover:border-red-300 bg-white/50"
-                                type="button">
-                                <i class="fa-solid fa-ban text-[10px]"></i>
-                                Cancel Order
-                            </button>
+                        <% const hasEligibleReturnItems = order.orderItems.some((item) => {
+                            const isCancelled = order.cancelledItems.some(
+                                cancelledItem =>
+                                cancelledItem.orderItemId.toString() === item._id.toString()
+                            )
+                            return !isCancelled && item.returnStatus === 'Not Requested'
+                        })%>
+                        <% if (order.orderStatus === 'Confirmed' || order.orderStatus === 'Packed') { %>
+                        <button
+                            onclick="openCancelOrderModal()"
+                            class="inline-flex items-center gap-1.5 text-stone-500 hover:text-red-700 text-[11px] font-semibold uppercase tracking-wider transition-colors px-2.5 py-1 border border-stone-300 rounded hover:border-red-300 bg-white/50"
+                            type="button">
+                            <i class="fa-solid fa-ban text-[10px]"></i>
+                            Cancel Order
+                        </button>
+                        <% } else if (order.orderStatus === 'Delivered' && hasEligibleReturnItems) { %>
+                        <button
+                            onclick="openReturnOrderModal()"
+                            class="inline-flex items-center gap-1.5 text-stone-500 hover:text-emerald-700 text-[11px] font-semibold uppercase tracking-wider transition-colors px-2.5 py-1 border border-stone-300 rounded hover:border-emerald-300 bg-white/50"
+                            type="button">
+                            <i class="fa-solid fa-rotate-left text-[10px]"></i>
+                            Return Order
+                        </button>
                         <% } %>
 
                     </div>
@@ -307,6 +329,7 @@
                                         </p>
                                     </div>
                                     <!-- Cancel Item (Functionality will be implemented later) -->
+
                                      <% if(canCancelItems && !cancelledItem){ %>
                                     <button
                                         class="text-left text-[11px] text-stone-400 hover:text-red-700 flex items-center gap-1 transition-colors mt-2"
@@ -315,7 +338,31 @@
                                         <i class="fa-solid fa-xmark text-[10px]"></i>
                                         Cancel Item
                                     </button>
+                                    <%}else if(order.orderStatus === 'Delivered' && !cancelledItem && item.returnStatus === 'Not Requested'){ %>
+                                        <button
+                                            class="text-left text-[11px] text-stone-400 hover:text-emerald-700 flex items-center gap-1 transition-colors mt-2"
+                                            type="button"
+                                            onclick="openReturnItemModal('<%= item._id %>')">
+                                            <i class="fa-solid fa-rotate-left text-[10px]"></i>
+                                            Return Item
+                                        </button>
+                                    <%}else if(!cancelledItem && item.returnStatus === 'Return Requested'){ %>
+                                        <p class="text-[11px] text-emerald-700 flex items-center gap-1 mt-2">
+                                            <i class="fa-solid fa-clock"></i>
+                                            Return Requested
+                                        </p>
+                                    <%}else if(!cancelledItem && item.returnStatus === 'Return Approved'){%>
+                                        <p class="text-[11px] text-emerald-700 flex items-center gap-1 mt-2">
+                                            <i class="fa-solid fa-circle-check"></i>
+                                            Return Approved
+                                        </p>
+                                    <%}else if(!cancelledItem && item.returnStatus === 'Return Rejected'){ %>
+                                        <p class="text-[11px] text-red-600 flex items-center gap-1 mt-2">
+                                            <i class="fa-solid fa-circle-xmark"></i>
+                                            Return Rejected
+                                        </p>
                                     <%}%>
+                                    
                                 </div>
                             </article>
                         <% }) %>
@@ -406,7 +453,7 @@
                         </div>
                     </div>
 
-                    <!-- Card 3: Summary & Appraisal -->
+                    <!-- Card: Summary & Appraisal -->
                     <div class="bg-white border border-[#EBE5DC] rounded-xl p-5 shadow-xs"
                         data-purpose="summary-appraisal-card">
                         <div class="flex items-center justify-between pb-3 border-b border-stone-100 mb-3">
@@ -576,6 +623,10 @@
                                             <% if (cancelledItem) { %>
                                                 <span class="inline-block mt-1 px-2 py-1 rounded bg-red-50 text-red-700 text-[10px] font-bold uppercase tracking-wider">
                                                     Cancelled
+                                                </span>
+                                            <% }else if(item.returnStatus === 'Return Approved'){ %>
+                                                <span class="inline-block mt-1 px-2 py-1 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold uppercase tracking-wider">
+                                                    Return Approved
                                                 </span>
                                             <% } %>
                                         </td>
@@ -777,12 +828,187 @@
                 </form>
             </div>
         </div>
+
+
+
+        <!-- Return Item Modal -->
+        <div id="returnItemModal"
+            class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+            <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
+
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold text-stone-800">
+                        Return Item
+                    </h2>
+
+                    <button type="button"
+                        onclick="closeReturnItemModal()"
+                        class="text-stone-400 hover:text-stone-700">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <p class="text-sm text-stone-600 mb-4">
+                    Please select a reason for returning this item.
+                </p>
+
+                <form id="returnItemForm"
+                     novalidate
+                     data-order-id="<%= order.orderId %>">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-stone-700 mb-3">
+                            Reason for return
+                            <span class="text-red-600">*</span>
+                        </label>
+
+                        <div class="space-y-3">
+                            <% returnReasons.forEach((reason) => { %>
+                                <label class="flex items-center gap-3 text-sm text-stone-600 cursor-pointer">
+                                    <input
+                                        type="radio"
+                                        name="itemReturnReason"
+                                        value="<%= reason %>"
+                                        class="accent-stone-800"
+                                        required>
+                                    <%= reason %>
+                                </label>
+                            <% }) %>
+                        </div>
+                    </div>
+
+                    <div id="otherReturnReasonContainer" class="mb-4 hidden">
+                        <label for="otherReturnReason"
+                            class="block text-sm font-medium text-stone-700 mb-2">
+                            Please specify your reason
+                            <span class="text-red-600">*</span>
+                        </label>
+
+                        <textarea
+                            id="otherReturnReason"
+                            name="otherReturnReason"
+                            rows="3"
+                            maxlength="500"
+                            placeholder="Tell us why you want to return this item..."
+                            class="w-full border border-stone-300 rounded-md p-3 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 resize-none"></textarea>
+                    </div>
+
+                    <div class="flex justify-end gap-3 mt-5">
+                        <button type="button"
+                            onclick="closeReturnItemModal()"
+                            class="px-4 py-2 text-sm font-medium text-stone-600 border border-stone-300 rounded hover:bg-stone-50">
+                            Go Back
+                        </button>
+
+                        <button type="submit"
+                            class="px-4 py-2 text-sm font-medium text-white bg-stone-800 rounded hover:bg-stone-900">
+                            Submit Return Request
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+
+
+
+        <!-- Return Order Modal -->
+        <div id="returnOrderModal"
+            class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+
+            <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
+
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold text-stone-800">
+                        Return Order
+                    </h2>
+
+                    <button type="button"
+                        onclick="closeReturnOrderModal()"
+                        class="text-stone-400 hover:text-stone-700">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <p class="text-sm text-stone-600 mb-4">
+                    Are you sure you want to request a return for all eligible items in this order? Please tell us why.
+                </p>
+
+                <form id="returnOrderForm" novalidate>
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-stone-700 mb-3">
+                            Reason for return
+                            <span class="text-red-600">*</span>
+                        </label>
+
+                        <p class="text-xs text-stone-500 mb-3">
+                            This reason will apply to all eligible items in your order.
+                        </p>
+
+                        <div class="space-y-3">
+                            <% returnReasons.forEach((reason) => { %>
+                                <label class="flex items-center gap-3 text-sm text-stone-600 cursor-pointer">
+                                    <input
+                                        type="radio"
+                                        name="orderReturnReason"
+                                        value="<%= reason %>"
+                                        class="accent-stone-800"
+                                        required
+                                    >
+                                    <%= reason %>
+                                </label>
+                            <% }) %>
+                        </div>
+                    </div>
+
+                    <div id="otherOrderReturnReasonContainer" class="mb-4 hidden">
+
+                        <label for="otherOrderReturnReason"
+                            class="block text-sm font-medium text-stone-700 mb-2">
+                            Please specify your reason
+                            <span class="text-red-600">*</span>
+                        </label>
+
+                        <textarea
+                            id="otherOrderReturnReason"
+                            name="otherOrderReturnReason"
+                            rows="3"
+                            maxlength="500"
+                            placeholder="Tell us why you want to return..."
+                            class="w-full border border-stone-300 rounded-md p-3 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400 resize-none">
+                        </textarea>
+
+                    </div>
+
+                    <div class="flex justify-end gap-3 mt-5">
+
+                        <button type="button"
+                            onclick="closeReturnOrderModal()"
+                            class="px-4 py-2 text-sm font-medium text-stone-600 border border-stone-300 rounded hover:bg-stone-50">
+                            Keep Order
+                        </button>
+
+                        <button type="submit"
+                            class="px-4 py-2 text-sm font-medium text-white bg-emerald-700 rounded hover:bg-emerald-800">
+                            Submit Return Request
+                        </button>
+
+                    </div>
+
+                </form>
+            </div>
+        </div>
+
+
+
+
     <%- include('../partials/user/footer') %>
 </body>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-    // Order Modal
+
+    // cancel order Modal
     const cancelOrderModal = document.getElementById('cancelOrderModal')
     const cancelOrderForm = document.getElementById('cancelOrderForm')
 
@@ -807,9 +1033,6 @@
         }
     })
 
-
-
-
     // Cancellation reason handling
     const cancellationReasonInputs = document.querySelectorAll(
         'input[name="cancellationReason"]'
@@ -832,7 +1055,6 @@
 
         })
     })
-
 
     // Cancel order form submission
     cancelOrderForm.addEventListener('submit', async (event) => {
@@ -952,9 +1174,6 @@
         }
     })
 
-
-
-
     // Item cancellation reason handling
     const itemCancellationReasonInputs = document.querySelectorAll(
         'input[name="itemCancellationReason"]'
@@ -974,10 +1193,6 @@
 
         })
     })
-
-
-
-
 
     // Cancel item form submission
     cancelItemForm.addEventListener('submit', async (event) => {
@@ -1062,6 +1277,318 @@
             })
         }
     })
+
+
+
+
+
+
+    // Return Order Modal
+    const returnOrderModal = document.getElementById('returnOrderModal')
+    const returnOrderForm = document.getElementById('returnOrderForm')
+
+    const otherOrderReturnReasonContainer = document.getElementById(
+        'otherOrderReturnReasonContainer'
+    )
+
+    const otherOrderReturnReason = document.getElementById(
+        'otherOrderReturnReason'
+    )
+
+    // Open Return Order Modal
+    function openReturnOrderModal() {
+        returnOrderForm.reset()
+
+        otherOrderReturnReasonContainer.classList.add('hidden')
+        otherOrderReturnReason.required = false
+
+        returnOrderModal.classList.remove('hidden')
+        returnOrderModal.classList.add('flex')
+    }
+
+    // Close Return Order Modal
+    function closeReturnOrderModal() {
+        returnOrderModal.classList.add('hidden')
+        returnOrderModal.classList.remove('flex')
+
+        returnOrderForm.reset()
+
+        otherOrderReturnReasonContainer.classList.add('hidden')
+        otherOrderReturnReason.required = false
+    }
+
+    // Close modal when clicking outside
+    returnOrderModal.addEventListener('click', (event) => {
+        if (event.target === returnOrderModal) {
+            closeReturnOrderModal()
+        }
+    })
+
+    // Return Order Reason Handling
+    const orderReturnReasonInputs = document.querySelectorAll(
+        'input[name="orderReturnReason"]'
+    )
+
+    orderReturnReasonInputs.forEach((input) => {
+        input.addEventListener('change', () => {
+
+            if (input.value === 'Other' && input.checked) {
+                otherOrderReturnReasonContainer.classList.remove('hidden')
+                otherOrderReturnReason.required = true
+            } else if (input.checked) {
+                otherOrderReturnReasonContainer.classList.add('hidden')
+                otherOrderReturnReason.required = false
+                otherOrderReturnReason.value = ''
+            }
+
+        })
+    })
+
+    // Return Order Form Submission
+    returnOrderForm.addEventListener('submit', async (event) => {
+        event.preventDefault()
+
+        const selectedReason = document.querySelector(
+            'input[name="orderReturnReason"]:checked'
+        )
+
+        if (!selectedReason) {
+            return Swal.fire({
+                icon: 'warning',
+                title: 'Return reason required',
+                text: 'Please select a reason for returning the order'
+            })
+        }
+
+        if (
+            selectedReason.value === 'Other' &&
+            !otherOrderReturnReason.value.trim()
+        ) {
+            return Swal.fire({
+                icon: 'warning',
+                title: 'Reason required',
+                text: 'Please provide a reason for returning the order'
+            })
+        }
+
+        try {
+            const response = await fetch(
+                `/order/<%= order.orderId %>/return`,
+                {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: new URLSearchParams({
+                        returnReason: selectedReason.value,
+                        otherOrderReturnReason: otherOrderReturnReason.value.trim()
+                    })
+                }
+            )
+
+            const result = await response.json()
+
+            if (!response.ok) {
+                return Swal.fire({
+                    icon: 'error',
+                    title: 'Unable to submit return request',
+                    text: result.message
+                })
+            }
+
+            await Swal.fire({
+                icon: 'success',
+                title: 'Return Requested',
+                text: result.message,
+                confirmButtonColor: '#047857'
+            })
+
+            window.location.reload()
+
+        } catch (error) {
+            console.error('Return order error:', error)
+
+            Swal.fire({
+                icon: 'error',
+                title: 'Something went wrong',
+                text: 'Unable to submit your return request. Please try again.'
+            })
+        }
+    })
+
+
+
+
+
+
+
+    // Return Item Modal
+    const returnItemModal = document.getElementById('returnItemModal')
+    const returnItemForm = document.getElementById('returnItemForm')
+    const returnItemReason = document.getElementById('returnItemReason')
+
+    let selectedReturnItemId = null
+
+    function openReturnItemModal(itemId) {
+        selectedReturnItemId = itemId
+
+        returnItemForm.reset()
+        otherReturnReasonContainer.classList.add('hidden')
+        otherReturnReason.required = false
+
+        returnItemModal.classList.remove('hidden')
+        returnItemModal.classList.add('flex')
+    }
+
+    function closeReturnItemModal() {
+        returnItemModal.classList.add('hidden')
+        returnItemModal.classList.remove('flex')
+
+        returnItemForm.reset()
+        otherReturnReasonContainer.classList.add('hidden')
+        otherReturnReason.required = false
+
+        selectedReturnItemId = null
+    }
+
+    // Close modal when clicking outside
+    returnItemModal.addEventListener('click', (event) => {
+        if (event.target === returnItemModal) {
+            closeReturnItemModal()
+        }
+    })
+
+    // Return Item Reason Handling
+    const otherReturnReasonContainer = document.getElementById('otherReturnReasonContainer')
+    const otherReturnReason = document.getElementById('otherReturnReason')
+
+    const itemReturnReasonInputs = document.querySelectorAll(
+        'input[name="itemReturnReason"]'
+    )
+
+    itemReturnReasonInputs.forEach((input) => {
+        input.addEventListener('change', () => {
+
+            if (input.value === 'Other' && input.checked) {
+                otherReturnReasonContainer.classList.remove('hidden')
+                otherReturnReason.required = true
+            } else if (input.checked) {
+                otherReturnReasonContainer.classList.add('hidden')
+                otherReturnReason.required = false
+                otherReturnReason.value = ''
+            }
+
+        })
+    })
+
+    // Return Item Form Submission
+    returnItemForm.addEventListener('submit', async (event) => {
+        event.preventDefault()
+
+        const selectedReason = document.querySelector(
+            'input[name="itemReturnReason"]:checked'
+        )
+
+        // Validate selected reason
+        if (!selectedReason) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Reason Required',
+                text: 'Please select a reason for returning this item.'
+            })
+            return
+        }
+
+        // Validate Other reason
+        if (
+            selectedReason.value === 'Other' &&
+            !otherReturnReason.value.trim()
+        ) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Reason Required',
+                text: 'Please enter your reason for returning this item.'
+            })
+            return
+        }
+
+        // Validate selected item
+        if (!selectedReturnItemId) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Unable to Return',
+                text: 'Could not identify the selected item. Please try again.'
+            })
+            return
+        }
+
+        const orderId = returnItemForm.dataset.orderId
+        const submitButton = returnItemForm.querySelector(
+            'button[type="submit"]'
+        )
+
+        try {
+            submitButton.disabled = true
+
+            const response = await fetch(
+                `/order/${orderId}/returnItem/${selectedReturnItemId}`,
+                {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: new URLSearchParams({
+                        returnReason: selectedReason.value,
+                        otherReturnReason: otherReturnReason.value.trim()
+                    })
+                }
+            )
+
+            const result = await response.json()
+
+            if (!response.ok) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Return Request Failed',
+                    text: result.message
+                })
+                return
+            }
+
+            closeReturnItemModal()
+
+            await Swal.fire({
+                icon: 'success',
+                title: 'Return Request Submitted',
+                text: result.message
+            })
+
+            // Refresh the page to update the return status
+            window.location.reload()
+
+        } catch (error) {
+            console.error('Return request error:', error)
+
+            Swal.fire({
+                icon: 'error',
+                title: 'Something Went Wrong',
+                text: 'Unable to submit your return request. Please try again.'
+            })
+
+        } finally {
+            submitButton.disabled = false
+        }
+    })
+
+
+
+
+
+
+
+
+
+    
 
 
 
