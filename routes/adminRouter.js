@@ -4,6 +4,7 @@ const adminController = require('../controllers/admin/adminController')
 const customerController = require('../controllers/admin/customerController')
 const categoryController = require('../controllers/admin/categoryController')
 const productController = require('../controllers/admin/productController')
+const orderController = require('../controllers/admin/orderController')
 const upload = require('../middlewares/multer')
 const productUploadError = require('../middlewares/productUploadError')
 const {isAdmin} = require('../middlewares/auth')
@@ -39,5 +40,11 @@ router.patch(
 )
 router.patch('/products/:id/listing-status',productController.updateProductListingStatus)
 router.patch('/products/:id/delete',productController.deleteProduct)
+
+router.get('/orders',orderController.loadOrders)
+router.patch('/orders/:orderId/status', orderController.updateOrderStatus)
+router.get('/orders/:orderId/return-requests',orderController.getReturnRequests)
+router.patch('/orders/:orderId/items/:orderItemId/return-review',orderController.reviewItemReturn)
+router.patch('/orders/:orderId/return-review',orderController.reviewOrderReturn)
 
 module.exports = router

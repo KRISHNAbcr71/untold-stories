@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>Admin Orders - The Untold Stories</title>
+  <!-- Tailwind CSS v3 with Plugins -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com" rel="preconnect" />
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Inter:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&amp;display=swap"
+    rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            display: ['Cinzel', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            linen: '#FAF7F2',
+            linenLight: '#FCFBF9',
+            paperBorder: '#E6DFD5',
+            inkText: '#231F20',
+            sepiaMuted: '#6B635B',
+          }
+        }
+      }
+    }
+  </script>
+  <!-- BEGIN: Custom Archival Styling -->
+  <style data-purpose="custom-theme-styles">
+    body {
+      background-color: #FAF6F0;
+      color: #262220;
+    }
+
+    .badge-return-req {
+      background-color: #FDF4E7;
+      border: 1px solid #ECCB97;
+      color: #975A16;
+    }
+
+    .badge-not-req {
+      background-color: #F0ECE7;
+      border: 1px solid #DFD9CF;
+      color: #79716B;
+    }
+
+    .badge-return-appr {
+      background-color: #EBF8F2;
+      border: 1px solid #A6E2C6;
+      color: #197B4D;
+    }
+
+    .badge-return-rej {
+      background-color: #FDF0ED;
+      border: 1px solid #F5C6BA;
+      color: #B52F1C;
+    }
+  </style>
+  <!-- END: Custom Archival Styling -->
+</head>
+
+<body
+  class="min-h-screen font-sans antialiased text-[#262220] flex flex-col justify-between selection:bg-[#EADBCC] selection:text-black">
+  <%- include('../partials/admin/header') %>
+    <div>
+      <!-- BEGIN: MainContent -->
+      <main class="max-w-[1540px] mx-auto px-6 lg:px-12 pt-8 pb-12 w-full" data-purpose="orders-management">
+        <!-- Page Title & Subtitle -->
+        <section class="mb-7" data-purpose="page-intro">
+          <h1 class="font-serif text-3xl lg:text-[34px] font-normal tracking-tight text-[#1F1C1A]">Admin Orders</h1>
+          <p class="text-sm text-[#736B63] mt-1 font-normal">Manage orders, track deliveries, update statuses, and
+            review
+            return requests.</p>
+        </section>
+        <!-- BEGIN: SearchAndFiltersSection -->
+        <section
+          class="bg-[#FCFBF9] border border-[#E3DCcf] rounded-lg p-4 sm:p-5 mb-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)]"
+          data-purpose="search-and-filters">
+          <!-- Search and Date Filter Controls -->
+          <div class="flex flex-col lg:flex-row items-center justify-between gap-3 pb-4 border-b border-[#EFEAE2]">
+            <!-- Search Box -->
+            <div class="relative w-full lg:max-w-xl">
+              <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-[#8A8177]">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+                  <path d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" stroke-linecap="round"
+                    stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+              </span>
+              <form action="/admin/orders" method="GET" class="relative w-full lg:max-w-xl">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-[#8A8177]">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" stroke-linecap="round"
+                      stroke-linejoin="round" stroke-width="2"></path>
+                  </svg>
+                </span>
+                <input name="search" value="<%= search %>"
+                  class="w-full pl-10 pr-4 py-2 text-sm bg-white border border-[#DDD5C9] rounded text-[#2C2825] placeholder-[#948B80] focus:ring-1 focus:ring-[#8A8177] focus:border-[#8A8177] outline-none"
+                  placeholder="Search by Order ID, customer name or email..." type="text">
+              </form>
+            </div>
+            <!-- Filter Dropdowns & Reset Button -->
+            <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto justify-start lg:justify-end">
+              <!-- Date Order -->
+              <div class="relative inline-block">
+                <select
+                  class="appearance-none bg-white border border-[#DDD5C9] rounded text-xs font-medium text-[#423C36] py-2 pl-3 pr-8 focus:ring-1 focus:ring-[#8A8177] focus:border-[#8A8177] outline-none cursor-pointer">
+                  <option>Date: Newest first</option>
+                  <option>Date: Oldest first</option>
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-[#7A7167]">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+                    <path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                  </svg>
+                </div>
+              </div>
+              <!-- Date Range Select -->
+              <div class="relative inline-block">
+                <select
+                  class="appearance-none bg-white border border-[#DDD5C9] rounded text-xs font-medium text-[#423C36] py-2 pl-3 pr-8 focus:ring-1 focus:ring-[#8A8177] focus:border-[#8A8177] outline-none cursor-pointer">
+                  <option>All Dates</option>
+                  <option>Last 7 Days</option>
+                  <option>Last 30 Days</option>
+                  <option>This Quarter</option>
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-[#7A7167]">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+                    <path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                  </svg>
+                </div>
+              </div>
+              <!-- Reset Button -->
+              <button
+                class="inline-flex items-center gap-1.5 px-3 py-2 bg-[#EAE3D8] hover:bg-[#DDD5C8] text-[#423D37] text-xs font-semibold uppercase tracking-wider rounded transition"
+                type="button">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+                  <path
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                    stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+                <span>Reset All</span>
+              </button>
+            </div>
+          </div>
+          <!-- Order Status Tabs / Counters -->
+          <div class="flex items-center gap-2 pt-4 overflow-x-auto text-xs whitespace-nowrap scrollbar-thin">
+            <button class="bg-[#24201E] text-white px-3.5 py-1.5 rounded font-semibold tracking-wide shadow-sm"
+              type="button">
+              ALL <span class="font-normal opacity-90">(1,428)</span>
+            </button>
+            <button class="hover:bg-[#EDE7DE] text-[#4B443D] px-3 py-1.5 rounded font-medium transition" type="button">
+              CONFIRMED <span class="text-[#7F766C]">(24)</span>
+            </button>
+            <button class="hover:bg-[#EDE7DE] text-[#4B443D] px-3 py-1.5 rounded font-medium transition" type="button">
+              PACKED <span class="text-[#7F766C]">(18)</span>
+            </button>
+            <button class="hover:bg-[#EDE7DE] text-[#4B443D] px-3 py-1.5 rounded font-medium transition" type="button">
+              SHIPPED <span class="text-[#7F766C]">(84)</span>
+            </button>
+            <button class="hover:bg-[#EDE7DE] text-[#4B443D] px-3 py-1.5 rounded font-medium transition" type="button">
+              DELIVERED <span class="text-[#7F766C]">(1,245)</span>
+            </button>
+            <button class="hover:bg-[#EDE7DE] text-[#4B443D] px-3 py-1.5 rounded font-medium transition" type="button">
+              CANCELLED <span class="text-[#7F766C]">(50)</span>
+            </button>
+            <!-- Highlight Status Tabs -->
+            <button
+              class="border border-[#DC8A32] bg-[#FAF3EA] text-[#A66012] px-3 py-1.5 rounded font-semibold flex items-center gap-1.5"
+              type="button">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#DC8A32]"></span>
+              RETURN REQUESTED (7)
+            </button>
+            <button
+              class="border border-[#2EA268] bg-[#F0FAF4] text-[#1E774A] px-3 py-1.5 rounded font-semibold flex items-center gap-1.5"
+              type="button">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#2EA268]"></span>
+              RETURN APPROVED (4)
+            </button>
+            <button
+              class="border border-[#D94838] bg-[#FDF3F2] text-[#B02819] px-3 py-1.5 rounded font-semibold flex items-center gap-1.5"
+              type="button">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#D94838]"></span>
+              RETURN REJECTED (3)
+            </button>
+          </div>
+        </section>
+        <!-- END: SearchAndFiltersSection -->
+        <!-- BEGIN: OrdersTableSection -->
+        <section
+          class="bg-[#FCFBF9] border border-[#E3DCCF] rounded-lg shadow-[0_1px_4px_rgba(0,0,0,0.02)] overflow-hidden"
+          data-purpose="orders-table-wrapper">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-[#302B27] border-collapse" id="orders-table">
+              <thead>
+                <tr
+                  class="border-b border-[#E6DFD4] bg-[#F5EFE6] text-[#696158] font-bold uppercase tracking-wider text-[11px]">
+                  <th class="py-3 px-5" scope="col">Order &amp; Patron</th>
+                  <th class="py-3 px-5" scope="col">Payment</th>
+                  <th class="py-3 px-5" scope="col">Total Value</th>
+                  <th class="py-3 px-5" scope="col">Current Order Amount</th>
+                  <th class="py-3 px-5" scope="col">Order Status</th>
+                  <th class="py-3 px-5" scope="col">Return Status</th>
+                  <th class="py-3 px-5 text-right" scope="col">Actions</th>
+                </tr>
+              </thead>
+
+              <tbody class="divide-y divide-[#EDE7DC]">
+                <% if (orders.length> 0) { %>
+                  <% orders.forEach(order=> { %>
+                    <tr class="hover:bg-[#FAF6F0] transition-colors">
+                      <td class="py-4 px-5 align-top">
+                        <div class="font-bold text-[#1F1C19] text-xs">#<%= order.orderId %>
+                        </div>
+                        <div class="text-[11px] text-[#7F766C] mt-0.5">
+                          <%= new Date(order.createdAt).toLocaleDateString('en-IN', { day: '2-digit' , month: 'short' ,
+                            year: 'numeric' }) %>
+                        </div>
+                        <div class="text-[#2C2723] font-medium mt-1">
+                          <%= order.user ? order.user.name : 'User unavailable' %>
+                        </div>
+                        <div class="text-[11px] text-[#7F766C]">
+                          <%= order.user ? order.user.email : '-' %>
+                        </div>
+                      </td>
+                      <td class="py-4 px-5 align-top">
+                        <div class="text-[#282420]">
+                          <%= order.paymentMethod %>
+                        </div>
+                        <div
+                          class="flex items-center gap-1.5 text-[11px] text-[#1E774A] font-medium mt-1 <%= order.paymentStatus === 'Paid' ? 'text-[#1E774A]' : 'text-[#7F766C]' %>">
+                          <span class="w-1.5 h-1.5 rounded-full bg-[#1E774A]"></span>
+                          <%= order.paymentStatus %>
+                        </div>
+                      </td>
+                      <td class="py-4 px-5 align-top font-bold text-sm text-[#1F1C19]">
+                        ₹<%= order.orderItems.reduce((total, item)=> total + item.totalPrice, 0).toLocaleString('en-IN')
+                          %>
+                      </td>
+                      <td class="py-4 px-5 align-top font-bold text-sm text-[#1F1C19]">
+                        ₹<%= order.orderStatus==='Cancelled' ? '0' : order.finalAmount.toLocaleString('en-IN') %>
+                      </td>
+                      <td class="py-4 px-5 align-top">
+                        <div class="relative inline-block w-36">
+                          <select
+                            class="w-full appearance-none bg-[#DCEBFA] border border-[#B3D3F5] text-[#135BA0] font-semibold text-[11px] uppercase tracking-wider py-1.5 pl-2.5 pr-6 rounded focus:outline-none cursor-pointer"
+                            data-order-id="<%= order._id %>">
+                            <% const orderStatuses=['Confirmed', 'Packed' , 'Shipped' , 'Delivered' , 'Cancelled' ] %>
+                            <% if (order.orderStatus === 'Returned') { %>
+                              <option value="Returned" selected disabled>
+                                  RETURNED
+                              </option>
+                            <% } %>
+                              <% orderStatuses.forEach(status=> { %>
+                                <option value="<%= status %>" <%=order.orderStatus===status ? 'selected' : '' %>>
+                                  <%= status.toUpperCase() %>
+                                </option>
+                                <% }) %>
+                          </select>
+                        </div>
+                      </td>
+                      <td class="py-4 px-5 align-top">
+                          <% const pendingReturnItems = order.orderItems.filter(item =>
+                              item.returnStatus === 'Return Requested'
+                          ) %>
+                          <% if (pendingReturnItems.length > 0) { %>
+                              <div class="mb-3">
+                                  <span class="badge-return-req inline-block px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded">
+                                      Return Requested
+                                  </span>
+                              </div>
+                              <button
+                                  class="inline-flex items-center gap-1 bg-[#864E1B] hover:bg-[#724014] text-white px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider rounded transition"
+                                  type="button"
+                                  onclick="openReviewReturnModal('<%= order._id %>')">
+                                  Review Returns (<%= pendingReturnItems.length %>)
+                              </button>
+                          <% } else { %>
+                              <% const returnItems = order.orderItems.filter(item =>
+                                  item.returnStatus && item.returnStatus !== 'Not Requested'
+                              ) %>
+                              <% if (returnItems.length > 0) { %>
+                                  <% returnItems.forEach(item => { %>
+                                      <div class="mb-2">
+                                          <div class="text-[10px] text-[#7F766C] font-medium mb-1">
+                                              <%= item.productName %>
+                                          </div>
+                                          <span class="<%= item.returnStatus === 'Return Approved' ? 'badge-return-appr' : 'badge-return-rej' %> inline-block px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded">
+                                              <%= item.returnStatus %>
+                                          </span>
+                                      </div>
+                                  <% }) %>
+                              <% } else { %>
+                                  <span class="badge-not-req inline-block px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded">
+                                      Not Requested
+                                  </span>
+                              <% } %>
+                          <% } %>
+                      </td>
+                      <td class="py-4 px-5 align-top text-right">
+                        <button type="button" data-order-modal="order-details-<%= order._id %>"
+                          class="inline-flex items-center gap-1 border border-[#DDD5C9] bg-white hover:bg-[#F2ECE3] text-[#3D3731] font-semibold text-[11px] uppercase tracking-wider px-3 py-1.5 rounded transition">
+                          <svg class="w-3.5 h-3.5 text-[#6E645A]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round"
+                              stroke-width="2"></path>
+                            <path
+                              d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                              stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                          </svg>
+                          View Details
+                        </button>
+                      </td>
+                    </tr>
+                    <% }) %>
+                      <% } else { %>
+                        <tr>
+                          <td colspan="6" class="py-10 text-center text-[#7F766C]">
+                            No orders found.
+                          </td>
+                        </tr>
+                        <% } %>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- View details modal -->
+          <% orders.forEach(order=> { %>
+            <div id="order-details-<%= order._id %>"
+              class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+              <div class="bg-[#FAF8F4] w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-lg shadow-xl">
+
+                <!-- Modal Header -->
+                <div class="flex items-center justify-between p-6 border-b border-[#E5DED3]">
+                  <div>
+                    <h2 class="text-xl font-bold text-[#2C2723]">
+                      Order Details
+                    </h2>
+                    <p class="text-xs text-[#7F766C] mt-1">
+                      #<%= order.orderId %>
+                    </p>
+                  </div>
+                  <button type="button" data-close-modal="order-details-<%= order._id %>"
+                    class="text-[#7F766C] hover:text-[#2C2723] text-2xl">
+                    &times;
+                  </button>
+                </div>
+                <div class="p-6 space-y-6">
+
+                  <!-- Order Information -->
+                  <section>
+                    <h3 class="font-bold text-[#3D3731] mb-3">Order Information</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+                      <div>
+                        <p class="text-[#7F766C] text-xs">Order Date</p>
+                        <p class="font-medium text-[#2C2723]">
+                          <%= new Date(order.createdAt).toLocaleDateString('en-IN', { day: '2-digit' , month: 'long' ,
+                            year: 'numeric' }) %>
+                        </p>
+                      </div>
+
+                      
+                      <div>
+                          <p class="text-[#7F766C] text-xs mb-1">Order Status</p>
+
+                          <%
+                              let orderStatusColor = ''
+
+                              if (order.orderStatus === 'Confirmed') {
+                                  orderStatusColor = 'bg-blue-50 text-blue-700'
+                              } else if (order.orderStatus === 'Packed') {
+                                  orderStatusColor = 'bg-purple-50 text-purple-700'
+                              } else if (order.orderStatus === 'Shipped') {
+                                  orderStatusColor = 'bg-indigo-50 text-indigo-700'
+                              } else if (order.orderStatus === 'Delivered') {
+                                  orderStatusColor = 'bg-green-50 text-green-700'
+                              } else if (order.orderStatus === 'Cancelled') {
+                                  orderStatusColor = 'bg-red-50 text-red-700'
+                              } else if (order.orderStatus === 'Returned') {
+                                  orderStatusColor = 'bg-emerald-50 text-emerald-700'
+                              }
+                          %>
+
+                          <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold <%= orderStatusColor %>">
+                              <%= order.orderStatus %>
+                          </span>
+                      </div>
+
+
+                      <div>
+                        <p class="text-[#7F766C] text-xs">Payment Status</p>
+                        <p class="font-medium text-[#2C2723]">
+                          <%= order.paymentStatus %>
+                        </p>
+                      </div>
+                    </div>
+                  </section>
+                  <div class="border-t border-[#E5DED3]"></div>
+
+                  <!-- Customer Information -->
+                  <section>
+                    <h3 class="font-bold text-[#3D3731] mb-3">Customer Information</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                      <div>
+                        <p class="text-[#7F766C] text-xs">Customer Name</p>
+                        <p class="font-medium text-[#2C2723]">
+                          <%= order.user ? order.user.name : 'User unavailable' %>
+                        </p>
+                      </div>
+                      <div>
+                        <p class="text-[#7F766C] text-xs">Email</p>
+                        <p class="font-medium text-[#2C2723] break-all">
+                          <%= order.user ? order.user.email : '-' %>
+                        </p>
+                      </div>
+                      <div>
+                        <p class="text-[#7F766C] text-xs">Phone</p>
+                        <p class="font-medium text-[#2C2723]">
+                          <%= order.user && order.user.phone ? order.user.phone : '-' %>
+                        </p>
+                      </div>
+                    </div>
+                  </section>
+                  <div class="border-t border-[#E5DED3]"></div>
+
+                  <!-- Shipping Address -->
+                  <section>
+                    <h3 class="font-bold text-[#3D3731] mb-3">Shipping Address</h3>
+                    <div class="bg-white border border-[#E5DED3] rounded p-4 text-sm">
+                      <p class="font-semibold text-[#2C2723]">
+                        <%= order.shippingAddress.name %>
+                          (<%= order.shippingAddress.addressType %>)
+                      </p>
+                      <p class="text-[#554E46] mt-2">
+                        <%= order.shippingAddress.fullAddress %>
+                      </p>
+                      <% if (order.shippingAddress.landmark) { %>
+                        <p class="text-[#554E46]">
+                          Landmark: <%= order.shippingAddress.landmark %>
+                        </p>
+                        <% } %>
+                          <p class="text-[#554E46]">
+                            <%= order.shippingAddress.city %>,
+                              <%= order.shippingAddress.state %> -
+                                <%= order.shippingAddress.pincode %>
+                          </p>
+                          <p class="text-[#554E46] mt-2">
+                            Phone: <%= order.shippingAddress.phone %>
+                          </p>
+                          <% if (order.shippingAddress.altPhone) { %>
+                            <p class="text-[#554E46]">
+                              Alternate Phone: <%= order.shippingAddress.altPhone %>
+                            </p>
+                            <% } %>
+                    </div>
+                  </section>
+                  <div class="border-t border-[#E5DED3]"></div>
+
+                  <!-- Ordered Books -->
+                  <section>
+                    <h3 class="font-bold text-[#3D3731] mb-3">Ordered Books</h3>
+                    <div class="space-y-3">
+                      <% order.orderItems.forEach(item=> { %>
+                        <div class="flex gap-4 bg-white border border-[#E5DED3] rounded p-3">
+                          <% if (item.productImage && item.productImage.length> 0) { %>
+                            <img src="<%= item.productImage[0] %>" alt="<%= item.productName %>"
+                              class="w-16 h-20 object-cover rounded">
+                            <% } %>
+                              <div class="flex-1 text-sm">
+                                <p class="font-semibold text-[#2C2723]">
+                                  <%= item.productName %>
+                                </p>
+                                <p class="text-[#7F766C] text-xs mt-1">
+                                  By <%= item.author || 'Unknown Author' %>
+                                </p>
+                                <div class="flex flex-wrap gap-4 mt-2 text-xs text-[#554E46]">
+                                  <span>Quantity: <%= item.quantity %></span>
+                                  <span>Unit Price: ₹<%= item.price.toFixed(2) %></span>
+                                  <span>Total: ₹<%= item.totalPrice.toFixed(2) %></span>
+                                </div>
+                                <%
+                                    const cancelledItem = order.orderStatus === 'Cancelled' ||
+                                        (order.cancelledItems &&
+                                            order.cancelledItems.some(cancelledItem =>
+                                                cancelledItem.orderItemId.toString() === item._id.toString()
+                                            ))
+                                    let statusColor = ''
+
+                                    if (item.returnStatus === 'Return Requested') {
+                                        statusColor = 'bg-amber-50 text-amber-700'
+                                    } else if (item.returnStatus === 'Return Approved') {
+                                        statusColor = 'bg-emerald-50 text-emerald-700'
+                                    } else if (item.returnStatus === 'Return Rejected') {
+                                        statusColor = 'bg-red-50 text-red-700'
+                                    }
+                                %>
+
+                                <% if (cancelledItem) { %>
+                                    <p class="text-xs mt-2">
+                                        <span class="inline-block px-2 py-1 rounded font-semibold bg-red-50 text-red-700">
+                                            Cancelled
+                                        </span>
+                                    </p>
+                                <% } else if (
+                                    ['Return Requested', 'Return Approved', 'Return Rejected'].includes(item.returnStatus)
+                                ) { %>
+                                    <p class="text-xs mt-2">
+                                        Return Status:
+                                        <span class="inline-block px-2 py-1 rounded font-semibold <%= statusColor %>">
+                                            <%= item.returnStatus %>
+                                        </span>
+                                    </p>
+                                    <% if (item.returnReason) { %>
+                                        <p class="text-xs text-[#7F766C] mt-1">
+                                            Return Reason: <%= item.returnReason %>
+                                        </p>
+                                    <% } %>
+                                <% } %>
+                              </div>
+                        </div>
+                        <% }) %>
+                    </div>
+                  </section>
+                  <div class="border-t border-[#E5DED3]"></div>
+
+                  <!-- Payment Information -->
+                  <section>
+                    <h3 class="font-bold text-[#3D3731] mb-3">Payment Information</h3>
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                      <div>
+                        <p class="text-[#7F766C] text-xs">Payment Method</p>
+                        <p class="font-medium text-[#2C2723]">
+                          <%= order.paymentMethod %>
+                        </p>
+                      </div>
+                      <div>
+                        <p class="text-[#7F766C] text-xs">Payment Status</p>
+                        <p class="font-medium text-[#2C2723]">
+                          <%= order.paymentStatus %>
+                        </p>
+                      </div>
+                    </div>
+                  </section>
+                  <div class="border-t border-[#E5DED3]"></div>
+
+                  <!-- Amount Summary -->
+                  <section>
+                    <h3 class="font-bold text-[#3D3731] mb-3">Amount Summary</h3>
+                    <div class="bg-white border border-[#E5DED3] rounded p-4 space-y-2 text-sm">
+                      <div class="flex justify-between">
+                        <span class="text-[#7F766C]">Subtotal</span>
+                        <span>₹<%= order.subtotal.toFixed(2) %></span>
+                      </div>
+                      <div class="flex justify-between">
+                        <span class="text-[#7F766C]">Shipping Charge</span>
+                        <span>₹<%= order.shippingCharge.toFixed(2) %></span>
+                      </div>
+                      <div class="flex justify-between">
+                        <span class="text-[#7F766C]">Tax</span>
+                        <span>₹<%= order.tax.toFixed(2) %></span>
+                      </div>
+                      <div class="flex justify-between">
+                        <span class="text-[#7F766C]">Discount</span>
+                        <span>- ₹<%= order.discount.toFixed(2) %></span>
+                      </div>
+                      <div class="border-t border-[#E5DED3] pt-3 flex justify-between font-bold text-[#2C2723]">
+                        <span>Final Amount</span>
+                        <span>₹<%= order.finalAmount.toFixed(2) %></span>
+                      </div>
+                    </div>
+                  </section>
+
+                  <!-- Cancellation Information -->
+                  <% if (order.cancellationReason) { %>
+                    <section>
+                      <h3 class="font-bold text-[#3D3731] mb-3">Cancellation Information</h3>
+                      <div class="bg-white border border-[#E5DED3] rounded p-4 text-sm">
+                        <p class="text-[#7F766C] text-xs">Cancellation Reason</p>
+                        <p class="text-[#2C2723] mt-1">
+                          <%= order.cancellationReason %>
+                        </p>
+                      </div>
+                    </section>
+                    <% } %>
+
+                      <!-- Individually Cancelled Items -->
+                      <% if (order.cancelledItems && order.cancelledItems.length> 0) { %>
+                        <section>
+                          <h3 class="font-bold text-[#3D3731] mb-3">Cancelled Items</h3>
+                          <% order.cancelledItems.forEach(item=> { %>
+                            <div class="bg-white border border-[#E5DED3] rounded p-3 mb-2 text-sm">
+                              <p class="font-semibold text-[#2C2723]">
+                                <%= item.productName %>
+                              </p>
+                              <p class="text-[#7F766C] text-xs mt-1">
+                                Quantity: <%= item.quantity %> |
+                                  Reason: <%= item.reason %>
+                              </p>
+                            </div>
+                            <% }) %>
+                        </section>
+                        <% } %>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="flex justify-end p-5 border-t border-[#E5DED3]">
+                  <button type="button" data-close-modal="order-details-<%= order._id %>"
+                    class="bg-[#3D3731] hover:bg-[#282420] text-white px-5 py-2 text-xs font-semibold uppercase tracking-wider rounded">
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+            <% }) %>
+
+
+
+
+            <!-- Return Review Modal -->
+            <div id="return-review-modal"
+              class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+
+              <div class="bg-[#FAF8F4] w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-lg shadow-xl">
+
+                <!-- Modal Header -->
+                <div class="flex items-center justify-between p-6 border-b border-[#E5DED3]">
+                  <div>
+                    <h2 class="text-xl font-bold text-[#2C2723]">
+                      Review Return Requests
+                    </h2>
+                    <p id="return-review-order-id" class="text-xs text-[#7F766C] mt-1"></p>
+                  </div>
+
+                  <button type="button" id="close-return-review-modal"
+                    class="text-[#7F766C] hover:text-[#2C2723] text-2xl">
+                    &times;
+                  </button>
+                </div>
+
+                <!-- Return Request Items -->
+                <div id="return-review-content" class="p-6 space-y-4">
+                  <!-- Return request items will be loaded here using JavaScript -->
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="flex justify-end p-5 border-t border-[#E5DED3]">
+                  <button type="button" id="close-return-review-footer"
+                    class="bg-[#3D3731] hover:bg-[#282420] text-white px-5 py-2 text-xs font-semibold uppercase tracking-wider rounded">
+                    Close
+                  </button>
+                </div>
+
+              </div>
+            </div>
+
+
+              <!-- BEGIN: TablePagination -->
+              <div
+                class="px-5 py-3.5 bg-[#FAF6F0] border-t border-[#E8E1D5] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#635B52]"
+                data-purpose="table-pagination">
+                <div>
+                  Showing
+                  <span class="font-semibold text-[#292420]">
+                    <%= totalOrders===0 ? 0 : ((page - 1) * limit) + 1 %>
+                      to
+                      <%= Math.min(page * limit, totalOrders) %>
+                  </span>
+                  of
+                  <span class="font-semibold text-[#292420]">
+                    <%= totalOrders %>
+                  </span>
+                  orders
+                </div>
+                <div class="flex items-center space-x-1">
+                  <!-- Previous Button -->
+                  <% if (page> 1) { %>
+                    <a href="/admin/orders?page=<%= page - 1 %>&search=<%= encodeURIComponent(search) %>"
+                      class="px-2.5 py-1 uppercase text-[11px] font-semibold tracking-wider text-[#736B61] hover:text-black transition">
+                      Previous
+                    </a>
+                    <% } %>
+                      <!-- Page Numbers -->
+                      <% for (let i=1; i <=totalPages; i++) { %>
+                        <a href="/admin/orders?page=<%= i %>&search=<%= encodeURIComponent(search) %>" class="w-7 h-7 flex items-center justify-center text-xs rounded transition
+                <%= page === i
+                    ? 'font-bold bg-[#24201E] text-white'
+                    : 'font-medium text-[#524B43] hover:bg-[#EAE4D9]' %>">
+                          <%= i %>
+                        </a>
+                        <% } %>
+                          <!-- Next Button -->
+                          <% if (page < totalPages) { %>
+                            <a href="/admin/orders?page=<%= page + 1 %>&search=<%= encodeURIComponent(search) %>"
+                              class="px-2.5 py-1 uppercase text-[11px] font-semibold tracking-wider text-[#736B61] hover:text-black transition">
+                              Next
+                            </a>
+                            <% } %>
+                </div>
+              </div>
+              <!-- END: TablePagination -->
+        </section>
+        <!-- END: OrdersTableSection -->
+      </main>
+      <!-- END: MainContent -->
+    </div>
+    <%- include('../partials/admin/footer') %>
+</body>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+  // order details modal
+  document.addEventListener('click', (event) => {
+    const openButton = event.target.closest('[data-order-modal]')
+    if (openButton) {
+      const modalId = openButton.dataset.orderModal
+      const modal = document.getElementById(modalId)
+      if (modal) {
+        modal.classList.remove('hidden')
+        modal.classList.add('flex')
+      }
+    }
+
+    // Close order details modal
+    const closeButton = event.target.closest('[data-close-modal]')
+    if (closeButton) {
+      const modalId = closeButton.dataset.closeModal
+      const modal = document.getElementById(modalId)
+      if (modal) {
+        modal.classList.add('hidden')
+        modal.classList.remove('flex')
+      }
+    }
+
+    // Close modal when clicking the backdrop
+    if (event.target.matches('[id^="order-details-"]')) {
+      event.target.classList.add('hidden')
+      event.target.classList.remove('flex')
+    }
+  })
+
+
+
+
+
+  // order status
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const statusSelects = document.querySelectorAll('select[data-order-id]')
+    statusSelects.forEach(select => {
+      select.dataset.previousStatus = select.value
+    })
+  })
+
+
+  // Prevent opening the dropdown for locked orders
+  document.addEventListener('click', (event) => {
+    const select = event.target.closest('select[data-order-id]')
+
+    if (!select) return
+
+    const currentStatus = select.value
+
+    if (['Delivered', 'Cancelled'].includes(currentStatus)) {
+      event.preventDefault()
+
+      Swal.fire({
+        icon: 'error',
+        title: 'Status Cannot Be Changed',
+        text: `This order is already ${currentStatus}. Its status cannot be changed.`
+      })
+    }
+  })
+
+
+  document.addEventListener('change', async (event) => {
+    const select = event.target.closest('select[data-order-id]')
+    if (!select) return
+    const orderId = select.dataset.orderId
+    const newStatus = select.value
+    const previousStatus = select.dataset.previousStatus
+    select.disabled = true
+
+    try {
+      const response = await fetch(`/admin/orders/${orderId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          status: newStatus
+        })
+      })
+
+      const result = await response.json()
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Failed to update order status')
+      }
+
+      select.dataset.previousStatus = newStatus
+
+      await Swal.fire({
+        icon: 'success',
+        title: 'Success',
+        text: 'Order status updated successfully.',
+        timer: 1500,
+        showConfirmButton: false
+      })
+
+    } catch (error) {
+      select.value = previousStatus
+
+      Swal.fire({
+        icon: 'error',
+        title: 'Update Failed',
+        text: error.message || 'Unable to update order status.'
+      })
+
+    } finally {
+      select.disabled = false
+    }
+  })
+
+
+
+
+
+
+
+
+
+
+  
+
+  // Return review modal elements
+  const returnReviewModal = document.getElementById('return-review-modal')
+  const returnReviewContent = document.getElementById('return-review-content')
+  const returnReviewOrderId = document.getElementById('return-review-order-id')
+
+  // Escape HTML before inserting dynamic data
+  function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => {
+      const entities = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }
+
+      return entities[character]
+    })
+  }
+
+  // Display one return item
+  function renderReturnItem(item, showActions) {
+    const image = item.productImage && item.productImage.length > 0
+      ? item.productImage[0]
+      : ''
+
+    const requestedDate = item.returnRequestedAt
+      ? new Date(item.returnRequestedAt).toLocaleDateString()
+      : 'Not available'
+
+    return `
+      <div class="border border-[#E5DED3] rounded-lg p-4 mb-3">
+
+        <div class="flex gap-4">
+
+          ${image ? `
+            <img
+              src="${escapeHTML(image)}"
+              alt="${escapeHTML(item.productName)}"
+              class="w-20 h-28 object-cover rounded"
+            >
+          ` : ''}
+
+          <div class="flex-1">
+
+            <h3 class="font-semibold text-[#2C2723]">
+              ${escapeHTML(item.productName)}
+            </h3>
+
+            <p class="text-sm text-[#7F766C]">
+              ${escapeHTML(item.author || '')}
+            </p>
+
+            <p class="text-xs text-[#7F766C] mt-2">
+              Quantity: ${escapeHTML(item.quantity)}
+            </p>
+
+            <p class="text-xs text-[#7F766C]">
+              Requested on: ${requestedDate}
+            </p>
+
+            <p class="text-sm text-[#2C2723] mt-3">
+              <strong>Reason:</strong>
+              ${escapeHTML(item.returnReason || 'No reason provided')}
+            </p>
+
+          </div>
+
+        </div>
+
+        ${showActions ? `
+          <div class="flex justify-end gap-2 mt-4">
+
+            <button
+              type="button"
+              data-return-action="approve"
+              data-return-type="Item"
+              data-item-id="${escapeHTML(item._id)}"
+              class="bg-green-700 hover:bg-green-800 text-white px-4 py-2 text-xs font-semibold rounded">
+              Approve
+            </button>
+
+            <button
+              type="button"
+              data-return-action="reject"
+              data-return-type="Item"
+              data-item-id="${escapeHTML(item._id)}"
+              class="bg-red-700 hover:bg-red-800 text-white px-4 py-2 text-xs font-semibold rounded">
+              Reject
+            </button>
+
+          </div>
+        ` : ''}
+
+      </div>
+    `
+  }
+
+  // Open and load return review modal
+  async function openReviewReturnModal(orderId) {
+    returnReviewContent.innerHTML = '<p class="text-center text-sm">Loading return requests...</p>'
+
+    returnReviewOrderId.textContent = `Order ID: ${orderId}`
+
+    returnReviewModal.classList.remove('hidden')
+    returnReviewModal.classList.add('flex')
+
+    try {
+      const response = await fetch(
+        `/admin/orders/${encodeURIComponent(orderId)}/return-requests`
+      )
+
+      const result = await response.json()
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Failed to load return requests')
+      }
+
+      const itemRequests = result.returnItems.filter(item =>
+        item.returnRequestType === 'Item'
+      )
+
+      const orderRequests = result.returnItems.filter(item =>
+        item.returnRequestType === 'Order'
+      )
+
+      let html = ''
+
+      // Individual item return requests
+      if (itemRequests.length > 0) {
+        html += `
+          <h3 class="font-bold text-[#2C2723] mb-3">
+            Individual Item Return Requests
+          </h3>
+        `
+
+        itemRequests.forEach(item => {
+          html += renderReturnItem(item, true)
+        })
+      }
+
+      // Whole-order return request
+      if (orderRequests.length > 0) {
+        html += `
+          <div class="border-t border-[#E5DED3] pt-5 mt-5">
+
+            <h3 class="font-bold text-[#2C2723] mb-3">
+              Whole Order Return Request
+            </h3>
+
+            <p class="text-sm text-[#7F766C] mb-3">
+              This action applies to all items listed below.
+            </p>
+        `
+
+        orderRequests.forEach(item => {
+          html += renderReturnItem(item, false)
+        })
+
+        html += `
+            <div class="flex justify-end gap-2 mt-4">
+
+              <button
+                type="button"
+                data-return-action="approve"
+                data-return-type="Order"
+                class="bg-green-700 hover:bg-green-800 text-white px-4 py-2 text-xs font-semibold rounded">
+                Approve Order Return
+              </button>
+
+              <button
+                type="button"
+                data-return-action="reject"
+                data-return-type="Order"
+                class="bg-red-700 hover:bg-red-800 text-white px-4 py-2 text-xs font-semibold rounded">
+                Reject Order Return
+              </button>
+
+            </div>
+
+          </div>
+        `
+      }
+
+      returnReviewContent.innerHTML = html
+
+      // Store the order ID for the review buttons
+      returnReviewContent.dataset.orderId = orderId
+
+    } catch (error) {
+      returnReviewContent.innerHTML = `
+        <p class="text-center text-red-700">
+          ${escapeHTML(error.message)}
+        </p>
+      `
+    }
+  }
+
+  // Close return review modal
+  function closeReturnReviewModal() {
+    returnReviewModal.classList.add('hidden')
+    returnReviewModal.classList.remove('flex')
+  }
+
+  document.getElementById('close-return-review-modal')
+    .addEventListener('click', closeReturnReviewModal)
+
+  document.getElementById('close-return-review-footer')
+    .addEventListener('click', closeReturnReviewModal)
+
+  // Close modal when clicking its backdrop
+  returnReviewModal.addEventListener('click', event => {
+    if (event.target === returnReviewModal) {
+      closeReturnReviewModal()
+    }
+  })
+
+  // Handle approve and reject actions
+  returnReviewContent.addEventListener('click', async event => {
+    const button = event.target.closest('[data-return-action]')
+
+    if (!button) return
+
+    const action = button.dataset.returnAction
+    const returnType = button.dataset.returnType
+    const orderId = returnReviewContent.dataset.orderId
+    const orderItemId = button.dataset.itemId
+
+    const confirmation = await Swal.fire({
+      icon: 'question',
+      title: action === 'approve' ? 'Approve Return?' : 'Reject Return?',
+      text: action === 'approve'
+        ? 'Are you sure you want to approve this return request?'
+        : 'Are you sure you want to reject this return request?',
+      showCancelButton: true,
+      confirmButtonText: action === 'approve' ? 'Yes, Approve' : 'Yes, Reject',
+      cancelButtonText: 'Cancel'
+    })
+
+    if (!confirmation.isConfirmed) return
+
+    // Prevent duplicate clicks while processing
+    const actionButtons = returnReviewContent.querySelectorAll(
+      '[data-return-action]'
+    )
+
+    actionButtons.forEach(button => {
+      button.disabled = true
+    })
+
+    try {
+      let url
+
+      if (returnType === 'Item') {
+        url = `/admin/orders/${encodeURIComponent(orderId)}/items/${encodeURIComponent(orderItemId)}/return-review`
+      } else {
+        url = `/admin/orders/${encodeURIComponent(orderId)}/return-review`
+      }
+
+      const response = await fetch(url, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ action })
+      })
+
+      const result = await response.json()
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Failed to review return request')
+      }
+
+      await Swal.fire({
+        icon: 'success',
+        title: 'Success',
+        text: result.message,
+        timer: 1500,
+        showConfirmButton: false
+      })
+
+      // Refresh the table to display the updated return status
+      window.location.reload()
+
+    } catch (error) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Action Failed',
+        text: error.message || 'Unable to review return request.'
+      })
+
+      actionButtons.forEach(button => {
+        button.disabled = false
+      })
+    }
+  })
+
+
+
+
+
+
+
+
+
+
+</script>
+
+</html>
