@@ -4,25 +4,116 @@ const Product = require('../../models/Product')
 
 
 
+
+
 const loadOrders = async (req, res) => {
     try {
-        const search = req.query.search?.trim() || ''
-        let page = parseInt(req.query.page, 10) || 1
-        const limit = 5
+        const search = typeof req.query.search === 'string'
+            ? req.query.search.trim()
+            : '';
+        const allowedSortOrders = ['newest', 'oldest'];
+        const allowedDateRanges = ['all', 'yesterday', 'last7', 'last30'];
+        const allowedOrderStatuses = [
+            'all',
+            'Confirmed',
+            'Packed',
+            'Shipped',
+            'Delivered',
+            'Cancelled',
+            'Returned'
+        ];
+        const allowedPaymentStatuses = [
+            'all',
+            'Pending',
+            'Paid',
+            'Failed',
+            'Refunded'
+        ];
 
-        let searchCondition = {}
+        const sortOrder = allowedSortOrders.includes(req.query.sortOrder)
+            ? req.query.sortOrder
+            : 'newest';
+
+        const dateRange = allowedDateRanges.includes(req.query.dateRange)
+            ? req.query.dateRange
+            : 'all';
+
+        const orderStatus = allowedOrderStatuses.includes(req.query.orderStatus)
+            ? req.query.orderStatus
+            : 'all';
+
+        const paymentStatus = allowedPaymentStatuses.includes(req.query.paymentStatus)
+            ? req.query.paymentStatus
+            : 'all';
+
+        const limit = 5;
+        let page = parseInt(req.query.page, 10) || 1;
+
+        if (page < 1) {
+            page = 1;
+        }
+
+        const matchConditions = {};
 
         if (search) {
-            searchCondition = {
-                $or: [
-                    { orderId: { $regex: search, $options: 'i' } },
-                    { 'user.name': { $regex: search, $options: 'i' } },
-                    { 'user.email': { $regex: search, $options: 'i' } }
-                ]
+            const escapedSearch = search.replace(
+                /[.*+?^${}()|[\]\\]/g,
+                '\\$&'
+            );
+
+            const searchRegex = {
+                $regex: escapedSearch,
+                $options: 'i'
+            };
+
+            matchConditions.$or = [
+                { orderId: searchRegex },
+                { 'user.name': searchRegex },
+                { 'user.email': searchRegex }
+            ];
+        }
+
+        if (orderStatus !== 'all') {
+            matchConditions.orderStatus = orderStatus;
+        }
+
+        if (paymentStatus !== 'all') {
+            matchConditions.paymentStatus = paymentStatus;
+        }
+
+        const now = new Date();
+        let startDate = null;
+        let endDate = null;
+
+        if (dateRange === 'yesterday') {
+            endDate = new Date(now);
+            endDate.setHours(0, 0, 0, 0);
+
+            startDate = new Date(endDate);
+            startDate.setDate(startDate.getDate() - 1);
+        } else if (dateRange === 'last7') {
+            startDate = new Date(now);
+            startDate.setHours(0, 0, 0, 0);
+            startDate.setDate(startDate.getDate() - 6);
+        } else if (dateRange === 'last30') {
+            startDate = new Date(now);
+            startDate.setHours(0, 0, 0, 0);
+            startDate.setDate(startDate.getDate() - 29);
+        }
+
+        if (startDate || endDate) {
+            matchConditions.createdAt = {};
+
+            if (startDate) {
+                matchConditions.createdAt.$gte = startDate;
+            }
+
+            if (endDate) {
+                matchConditions.createdAt.$lt = endDate;
             }
         }
 
-        const totalOrders = await Order.aggregate([
+        const filterPipeline = [
             {
                 $lookup: {
                     from: 'users',
@@ -31,49 +122,138 @@ const loadOrders = async (req, res) => {
                     as: 'user'
                 }
             },
-            { $unwind: '$user' },
-            { $match: searchCondition },
-            { $count: 'total' }
-        ])
+            {
+                $unwind: '$user'
+            },
+            {
+                $match: matchConditions
+            }
+        ];
 
-        const totalCount = totalOrders.length > 0
-            ? totalOrders[0].total
-            : 0
+        const countResult = await Order.aggregate([
+            ...filterPipeline,
+            {
+                $count: 'total'
+            }
+        ]);
 
-        const totalPages = Math.ceil(totalCount / limit)
+        const totalOrders = countResult.length > 0
+            ? countResult[0].total
+            : 0;
 
-        page = totalPages === 0 ? 1 : Math.min(page, totalPages)
+        const totalPages = Math.ceil(totalOrders / limit);
+
+        if (totalPages > 0 && page > totalPages) {
+            page = totalPages;
+        }
+
+        if (totalPages === 0) {
+            page = 1;
+        }
+
+        const sortDirection = sortOrder === 'oldest' ? 1 : -1;
 
         const orders = await Order.aggregate([
+            ...filterPipeline,
             {
-                $lookup: {
-                    from: 'users',
-                    localField: 'user',
-                    foreignField: '_id',
-                    as: 'user'
+                $sort: {
+                    createdAt: sortDirection
                 }
             },
-            { $unwind: '$user' },
-            { $match: searchCondition },
-            { $sort: { createdAt: -1 } },
-            { $skip: (page - 1) * limit },
-            { $limit: limit }
-        ])
+            {
+                $skip: (page - 1) * limit
+            },
+            {
+                $limit: limit
+            }
+        ]);
+
+        const orderStatusCounts = await Order.aggregate([
+            {
+                $group: {
+                    _id: '$orderStatus',
+                    count: { $sum: 1 }
+                }
+            }
+        ]);
+
+        const returnStatusCounts = await Order.aggregate([
+            {
+                $unwind: '$orderItems'
+            },
+            {
+                $group: {
+                    _id: '$orderItems.returnStatus',
+                    count: { $sum: 1 }
+                }
+            }
+        ]);
+
+        const statusCounts = {
+            all: 0,
+            confirmed: 0,
+            packed: 0,
+            shipped: 0,
+            delivered: 0,
+            cancelled: 0,
+            returnRequested: 0,
+            returnApproved: 0,
+            returnRejected: 0,
+            returned: 0
+        };
+
+        orderStatusCounts.forEach((item) => {
+            if (!item._id) return;
+
+            if (item._id === 'Confirmed') {
+                statusCounts.confirmed = item.count;
+            } else if (item._id === 'Packed') {
+                statusCounts.packed = item.count;
+            } else if (item._id === 'Shipped') {
+                statusCounts.shipped = item.count;
+            } else if (item._id === 'Delivered') {
+                statusCounts.delivered = item.count;
+            } else if (item._id === 'Cancelled') {
+                statusCounts.cancelled = item.count;
+            }
+
+            statusCounts.all += item.count;
+        });
+
+        returnStatusCounts.forEach((item) => {
+            if (!item._id) return;
+
+            if (item._id === 'Return Requested') {
+                statusCounts.returnRequested = item.count;
+            } else if (item._id === 'Return Approved') {
+                statusCounts.returnApproved = item.count;
+                statusCounts.returned = item.count;
+            } else if (item._id === 'Return Rejected') {
+                statusCounts.returnRejected = item.count;
+            }
+        });
 
         res.render('admin-orders', {
             orders,
             page,
             limit,
-            totalOrders: totalCount,
+            totalOrders,
             totalPages,
-            search
-        })
+            search,
+            sortOrder,
+            dateRange,
+            orderStatus,
+            paymentStatus,
+            statusCounts
+        });
 
     } catch (error) {
-        console.error('Error loading orders:', error.stack || error)
-        res.status(500).render('500')
+        console.error('Error loading orders:', error.stack || error);
+        res.status(500).render('500');
     }
-}
+};
+
+
 
 
 
