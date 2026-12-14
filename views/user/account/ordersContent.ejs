@@ -200,6 +200,25 @@
 
                         </span>
 
+
+
+                        <% if (
+                            order.paymentMethod === 'Razorpay' &&
+                            order.paymentStatus === 'Failed' &&
+                            order.orderStatus === 'Pending'
+                        ) { %>
+                            <button
+                                type="button"
+                                class="retry-payment-btn text-[10px] font-semibold uppercase tracking-wider
+                                    text-[#8a6845] border border-[#d8c5ad] px-3 py-1.5
+                                    rounded-sm hover:bg-[#efe9e0] transition"
+                                data-order-id="<%= order._id %>">
+                                Retry Payment
+                            </button>
+                        <% } %>
+
+
+
                     </div>
 
                 </article>
@@ -301,3 +320,103 @@
 
 </section>
 <!-- END: OrdersContent -->
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+    document.querySelectorAll('.retry-payment-btn').forEach(button => {
+        button.addEventListener('click', async function () {
+            const orderId = this.dataset.orderId
+
+            try {
+                const response = await fetch('/checkout/retryRazorpayPayment', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ orderId })
+                })
+
+                const data = await response.json()
+
+                if (!data.success) {
+                    return Swal.fire({
+                        icon: 'error',
+                        title: 'Unable to Retry Payment',
+                        text: data.message
+                    })
+                }
+
+                const options = {
+                    key: data.key,
+                    amount: data.amount,
+                    currency: data.currency,
+                    name: 'The Untold Stories',
+                    description: 'Retry Payment',
+                    order_id: data.razorpayOrderId,
+
+                    handler: async function (paymentResponse) {
+                        try {
+                            Swal.fire({
+                                title: 'Verifying Payment...',
+                                text: 'Please wait while we confirm your payment.',
+                                allowOutsideClick: false,
+                                didOpen: () => Swal.showLoading()
+                            })
+
+                            const verifyResponse = await fetch('/checkout/verifyRazorpayPayment', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({
+                                    orderId: data.orderId,
+                                    razorpay_payment_id: paymentResponse.razorpay_payment_id,
+                                    razorpay_order_id: paymentResponse.razorpay_order_id,
+                                    razorpay_signature: paymentResponse.razorpay_signature
+                                })
+                            })
+
+                            const verifyData = await verifyResponse.json()
+
+                            if (verifyData.success) {
+                                window.location.href = `/orderSuccess/${verifyData.orderId}`
+                            } else {
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Payment Verification Failed',
+                                    text: verifyData.message
+                                })
+                            }
+
+                        } catch (error) {
+                            console.error('Retry verification error:', error)
+
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Something Went Wrong',
+                                text: 'Unable to verify your payment.'
+                            })
+                        }
+                    },
+
+                    theme: {
+                        color: '#181512'
+                    }
+                }
+
+                const razorpayCheckout = new Razorpay(options)
+
+                razorpayCheckout.open()
+
+            } catch (error) {
+                console.error('Retry payment error:', error)
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Something Went Wrong',
+                    text: 'Unable to retry payment. Please try again.'
+                })
+            }
+        })
+    })
+</script>
