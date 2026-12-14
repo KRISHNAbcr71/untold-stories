@@ -85,130 +85,127 @@
         <section
           class="bg-[#FCFBF9] border border-[#E3DCcf] rounded-lg p-4 sm:p-5 mb-6 shadow-[0_1px_3px_rgba(0,0,0,0.02)]"
           data-purpose="search-and-filters">
-
-
+  
           <!-- Search and Date Filter Controls -->
-          
-<!-- Search and Date Filter Controls -->
-<form action="/admin/orders" method="GET" id="order-filter-form">
-  <div class="flex flex-col lg:flex-row items-center justify-between gap-3 pb-4 border-b border-[#EFEAE2]">
+          <form action="/admin/orders" method="GET" id="order-filter-form">
+            <div class="flex flex-col lg:flex-row items-center justify-between gap-3 pb-4 border-b border-[#EFEAE2]">
 
-    <!-- Search Box -->
-    <div class="relative w-full lg:max-w-xl">
-      <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-[#8A8177]">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"
-            stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-        </svg>
-      </span>
+              <!-- Search Box -->
+              <div class="relative w-full lg:max-w-xl">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-[#8A8177]">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"
+                      stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                  </svg>
+                </span>
 
-      <input
-        name="search"
-        value="<%= search %>"
-        class="w-full pl-10 pr-4 py-2 text-sm bg-white border border-[#DDD5C9] rounded text-[#2C2825] placeholder-[#948B80] focus:ring-1 focus:ring-[#8A8177] focus:border-[#8A8177] outline-none"
-        placeholder="Search by Order ID, customer name or email..."
-        type="text">
-    </div>
+                <input
+                  name="search"
+                  value="<%= search %>"
+                  class="w-full pl-10 pr-4 py-2 text-sm bg-white border border-[#DDD5C9] rounded text-[#2C2825] placeholder-[#948B80] focus:ring-1 focus:ring-[#8A8177] focus:border-[#8A8177] outline-none"
+                  placeholder="Search by Order ID, customer name or email..."
+                  type="text">
+              </div>
 
-    <!-- Filter Dropdowns & Reset Button -->
-    <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto justify-start lg:justify-end">
+              <!-- Filter Dropdowns & Reset Button -->
+              <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto justify-start lg:justify-end">
 
-      <!-- Date Order -->
-      <div class="relative inline-block">
-        <select
-          name="sortOrder"
-          onchange="this.form.submit()"
-          class="appearance-none bg-white border border-[#DDD5C9] rounded text-xs font-medium text-[#423C36] py-2 pl-3 pr-8 focus:ring-1 focus:ring-[#8A8177] focus:border-[#8A8177] outline-none cursor-pointer">
+                <!-- Date Order -->
+                <div class="relative inline-block">
+                  <select
+                    name="sortOrder"
+                    onchange="this.form.submit()"
+                    class="appearance-none bg-white border border-[#DDD5C9] rounded text-xs font-medium text-[#423C36] py-2 pl-3 pr-8 focus:ring-1 focus:ring-[#8A8177] focus:border-[#8A8177] outline-none cursor-pointer">
 
-          <option value="newest" <%= sortOrder === 'newest' ? 'selected' : '' %>>
-            Date: Newest first
-          </option>
+                    <option value="newest" <%= sortOrder === 'newest' ? 'selected' : '' %>>
+                      Date: Newest first
+                    </option>
 
-          <option value="oldest" <%= sortOrder === 'oldest' ? 'selected' : '' %>>
-            Date: Oldest first
-          </option>
-        </select>
-      </div>
+                    <option value="oldest" <%= sortOrder === 'oldest' ? 'selected' : '' %>>
+                      Date: Oldest first
+                    </option>
+                  </select>
+                </div>
 
-      <!-- Date Range -->
-      <div class="relative inline-block">
-        <select
-          name="dateRange"
-          onchange="this.form.submit()"
-          class="appearance-none bg-white border border-[#DDD5C9] rounded text-xs font-medium text-[#423C36] py-2 pl-3 pr-8 focus:ring-1 focus:ring-[#8A8177] focus:border-[#8A8177] outline-none cursor-pointer">
+                <!-- Date Range -->
+                <div class="relative inline-block">
+                  <select
+                    name="dateRange"
+                    onchange="this.form.submit()"
+                    class="appearance-none bg-white border border-[#DDD5C9] rounded text-xs font-medium text-[#423C36] py-2 pl-3 pr-8 focus:ring-1 focus:ring-[#8A8177] focus:border-[#8A8177] outline-none cursor-pointer">
 
-          <option value="all" <%= dateRange === 'all' ? 'selected' : '' %>>
-            All Dates
-          </option>
+                    <option value="all" <%= dateRange === 'all' ? 'selected' : '' %>>
+                      All Dates
+                    </option>
 
-          <option value="yesterday" <%= dateRange === 'yesterday' ? 'selected' : '' %>>
-            Yesterday
-          </option>
+                    <option value="yesterday" <%= dateRange === 'yesterday' ? 'selected' : '' %>>
+                      Yesterday
+                    </option>
 
-          <option value="last7" <%= dateRange === 'last7' ? 'selected' : '' %>>
-            Last 7 Days
-          </option>
+                    <option value="last7" <%= dateRange === 'last7' ? 'selected' : '' %>>
+                      Last 7 Days
+                    </option>
 
-          <option value="last30" <%= dateRange === 'last30' ? 'selected' : '' %>>
-            Last 30 Days
-          </option>
-        </select>
-      </div>
+                    <option value="last30" <%= dateRange === 'last30' ? 'selected' : '' %>>
+                      Last 30 Days
+                    </option>
+                  </select>
+                </div>
 
-      <!-- Order Status -->
-      <div class="relative inline-block">
-        <select
-          name="orderStatus"
-          onchange="this.form.submit()"
-          class="appearance-none bg-white border border-[#DDD5C9] rounded text-xs font-medium text-[#423C36] py-2 pl-3 pr-8 focus:ring-1 focus:ring-[#8A8177] focus:border-[#8A8177] outline-none cursor-pointer">
+                <!-- Order Status -->
+                <div class="relative inline-block">
+                  <select
+                    name="orderStatus"
+                    onchange="this.form.submit()"
+                    class="appearance-none bg-white border border-[#DDD5C9] rounded text-xs font-medium text-[#423C36] py-2 pl-3 pr-8 focus:ring-1 focus:ring-[#8A8177] focus:border-[#8A8177] outline-none cursor-pointer">
 
-          <option value="all" <%= orderStatus === 'all' ? 'selected' : '' %>>
-            All Order Status
-          </option>
+                    <option value="all" <%= orderStatus === 'all' ? 'selected' : '' %>>
+                      All Order Status
+                    </option>
 
-          <option value="Confirmed" <%= orderStatus === 'Confirmed' ? 'selected' : '' %>>Confirmed</option>
-          <option value="Packed" <%= orderStatus === 'Packed' ? 'selected' : '' %>>Packed</option>
-          <option value="Shipped" <%= orderStatus === 'Shipped' ? 'selected' : '' %>>Shipped</option>
-          <option value="Delivered" <%= orderStatus === 'Delivered' ? 'selected' : '' %>>Delivered</option>
-          <option value="Cancelled" <%= orderStatus === 'Cancelled' ? 'selected' : '' %>>Cancelled</option>
-          <option value="Returned" <%= orderStatus === 'Returned' ? 'selected' : '' %>>Returned</option>
-        </select>
-      </div>
+                    <option value="Confirmed" <%= orderStatus === 'Confirmed' ? 'selected' : '' %>>Confirmed</option>
+                    <option value="Packed" <%= orderStatus === 'Packed' ? 'selected' : '' %>>Packed</option>
+                    <option value="Shipped" <%= orderStatus === 'Shipped' ? 'selected' : '' %>>Shipped</option>
+                    <option value="Delivered" <%= orderStatus === 'Delivered' ? 'selected' : '' %>>Delivered</option>
+                    <option value="Cancelled" <%= orderStatus === 'Cancelled' ? 'selected' : '' %>>Cancelled</option>
+                    <option value="Returned" <%= orderStatus === 'Returned' ? 'selected' : '' %>>Returned</option>
+                  </select>
+                </div>
 
-      <!-- Payment Status -->
-      <div class="relative inline-block">
-        <select
-          name="paymentStatus"
-          onchange="this.form.submit()"
-          class="appearance-none bg-white border border-[#DDD5C9] rounded text-xs font-medium text-[#423C36] py-2 pl-3 pr-8 focus:ring-1 focus:ring-[#8A8177] focus:border-[#8A8177] outline-none cursor-pointer">
+                <!-- Payment Status -->
+                <div class="relative inline-block">
+                  <select
+                    name="paymentStatus"
+                    onchange="this.form.submit()"
+                    class="appearance-none bg-white border border-[#DDD5C9] rounded text-xs font-medium text-[#423C36] py-2 pl-3 pr-8 focus:ring-1 focus:ring-[#8A8177] focus:border-[#8A8177] outline-none cursor-pointer">
 
-          <option value="all" <%= paymentStatus === 'all' ? 'selected' : '' %>>
-            All Payment Status
-          </option>
+                    <option value="all" <%= paymentStatus === 'all' ? 'selected' : '' %>>
+                      All Payment Status
+                    </option>
 
-          <option value="Pending" <%= paymentStatus === 'Pending' ? 'selected' : '' %>>Pending</option>
-          <option value="Paid" <%= paymentStatus === 'Paid' ? 'selected' : '' %>>Paid</option>
-          <option value="Failed" <%= paymentStatus === 'Failed' ? 'selected' : '' %>>Failed</option>
-          <option value="Refunded" <%= paymentStatus === 'Refunded' ? 'selected' : '' %>>Refunded</option>
-        </select>
-      </div>
+                    <option value="Pending" <%= paymentStatus === 'Pending' ? 'selected' : '' %>>Pending</option>
+                    <option value="Paid" <%= paymentStatus === 'Paid' ? 'selected' : '' %>>Paid</option>
+                    <option value="Failed" <%= paymentStatus === 'Failed' ? 'selected' : '' %>>Failed</option>
+                    <option value="Refunded" <%= paymentStatus === 'Refunded' ? 'selected' : '' %>>Refunded</option>
+                  </select>
+                </div>
 
-      <!-- Reset Button -->
-      <a
-        href="/admin/orders"
-        class="inline-flex items-center gap-1.5 px-3 py-2 bg-[#EAE3D8] hover:bg-[#DDD5C8] text-[#423D37] text-xs font-semibold uppercase tracking-wider rounded transition">
+                <!-- Reset Button -->
+                <a
+                  href="/admin/orders"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 bg-[#EAE3D8] hover:bg-[#DDD5C8] text-[#423D37] text-xs font-semibold uppercase tracking-wider rounded transition">
 
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-            stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-        </svg>
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                      stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                  </svg>
 
-        <span>Reset All</span>
-      </a>
+                  <span>Reset All</span>
+                </a>
 
-    </div>
-  </div>
-</form>
+              </div>
+            </div>
+          </form>
 
 
 
@@ -243,6 +240,7 @@
           </div>
         </section>
         <!-- END: SearchAndFiltersSection -->
+
         <!-- BEGIN: OrdersTableSection -->
         <section
           class="bg-[#FCFBF9] border border-[#E3DCCF] rounded-lg shadow-[0_1px_4px_rgba(0,0,0,0.02)] overflow-hidden"
@@ -302,7 +300,7 @@
                           <select
                             class="w-full appearance-none bg-[#DCEBFA] border border-[#B3D3F5] text-[#135BA0] font-semibold text-[11px] uppercase tracking-wider py-1.5 pl-2.5 pr-6 rounded focus:outline-none cursor-pointer"
                             data-order-id="<%= order._id %>">
-                            <% const orderStatuses=['Confirmed', 'Packed' , 'Shipped' , 'Delivered' , 'Cancelled' ] %>
+                            <% const orderStatuses=['Pending','Confirmed', 'Packed' , 'Shipped' , 'Delivered' , 'Cancelled' ] %>
                             <% if (order.orderStatus === 'Returned') { %>
                               <option value="Returned" selected disabled>
                                   RETURNED

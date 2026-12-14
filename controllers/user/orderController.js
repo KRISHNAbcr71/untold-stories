@@ -198,6 +198,26 @@ const loadOrderSuccess = async (req, res) => {
 
 
 
+const loadOrderFailure = async (req, res) => {
+    try {
+        const order = await Order.findOne({
+            _id: req.params.id,
+            user: req.session.user.id
+        })
+
+        if (!order) {
+            return res.status(404).render('404')
+        }
+
+        res.render('order-failure', { order })
+
+    } catch (error) {
+        console.error('Order failure page error:', error)
+        res.status(500).render('500')
+    }
+}
+
+
 
 
 const loadMyOrders = async (req, res) => {
@@ -1207,6 +1227,7 @@ const downloadInvoice = async (req, res) => {
 module.exports = {
     placeOrder,
     loadOrderSuccess,
+    loadOrderFailure,
     loadMyOrders,
     loadOrderDetails,
     cancelOrder,
