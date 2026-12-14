@@ -157,9 +157,15 @@ const orderSchema = new mongoose.Schema({
     },
     paymentMethod: {
         type: String,
-        enum: ['COD'],
+        enum: ['COD','Razorpay'],
         default: 'COD',
         required: true
+    },
+    razorpayOrderId: {
+        type: String
+    },
+    razorpayPaymentId: {
+        type: String
     },
     paymentStatus: {
         type: String,
@@ -168,7 +174,7 @@ const orderSchema = new mongoose.Schema({
     },
     orderStatus: {
         type: String,
-        enum: ['Confirmed', 'Packed', 'Shipped', 'Delivered', 'Cancelled', 'Returned'],
+        enum: ['Pending','Confirmed', 'Packed', 'Shipped', 'Delivered', 'Cancelled', 'Returned'],
         default: 'Confirmed'
     },
     cancellationReason: {

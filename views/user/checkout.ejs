@@ -340,9 +340,8 @@
                                     <div class="flex items-center gap-3">
                                         <input class="h-4 w-4 text-[#181512] border-stone-400 focus:ring-[#181512]"
                                             name="payment_method"
-                                            disabled
                                             type="radio" 
-                                            value="ONLINE" />
+                                            value="Razorpay" />
                                         <div>
                                             <div class="text-sm font-medium text-[#181512]">Online Payment</div>
                                             <div class="text-[11px] text-[#7d7369]">Razorpay, UPI, Cards &amp; Net
@@ -394,7 +393,7 @@
         <!-- END: MainContent -->
         <%- include('../partials/user/footer') %>
 </body>
-
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     document.querySelectorAll('.checkout-address').forEach((radio) => {
@@ -425,40 +424,265 @@
 
 
 
-    // place order - cod
+    // Remember selected payment method during checkout
+    const paymentOptions = document.querySelectorAll(
+        'input[name="payment_method"]'
+    )
+
+    // Restore previously selected payment method
+    const savedPaymentMethod = sessionStorage.getItem('paymentMethod')
+
+    if (savedPaymentMethod) {
+        const savedOption = document.querySelector(
+            `input[name="payment_method"][value="${savedPaymentMethod}"]`
+        )
+
+        if (savedOption && !savedOption.disabled) {
+            savedOption.checked = true
+        }
+    }
+
+    // Save payment method whenever selection changes
+    paymentOptions.forEach(option => {
+        option.addEventListener('change', () => {
+            sessionStorage.setItem('paymentMethod', option.value)
+        })
+    })
+
+
+
+
+
+
+    // Place Order - COD / Razorpay
     const placeOrderBtn = document.getElementById('placeOrderBtn')
+
     placeOrderBtn.addEventListener('click', async () => {
         const originalContent = placeOrderBtn.innerHTML
 
+        const selectedPayment = document.querySelector(
+            'input[name="payment_method"]:checked'
+        )
+
+        if (!selectedPayment) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Select Payment Method',
+                text: 'Please select a payment method to continue.'
+            })
+            return
+        }
+
+        const paymentMethod = selectedPayment.value
+
         try {
             placeOrderBtn.disabled = true
-            placeOrderBtn.textContent = 'PLACING ORDER...'
+            placeOrderBtn.textContent = 'PROCESSING...'
 
-            const response = await fetch('/checkout/placeOrder', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            })
+            let response
+
+            if (paymentMethod === 'COD') {
+                response = await fetch('/checkout/placeOrder', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                })
+            } else if (paymentMethod === 'Razorpay') {
+                response = await fetch('/checkout/createRazorpayOrder', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                })
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Invalid Payment Method',
+                    text: 'Please select a valid payment method.'
+                })
+                return
+            }
 
             const data = await response.json()
 
             if (!response.ok || !data.success) {
                 Swal.fire({
                     icon: 'error',
-                    title: 'Unable to Place Order',
+                    title: 'Unable to Continue',
                     text: data.message || 'Something went wrong. Please try again.'
                 })
                 return
             }
-            window.location.href = `/orderSuccess/${data.orderId}`
+
+            if (paymentMethod === 'COD') {
+                window.location.href = `/orderSuccess/${data.orderId}`
+            }
+
+
+
+
+
+
+
+            if (paymentMethod === 'Razorpay') {
+                const options = {
+                    key: data.key,
+                    amount: data.amount,
+                    currency: data.currency,
+                    name: 'The Untold Stories',
+                    description: 'Book Purchase',
+                    order_id: data.razorpayOrderId,
+
+                    handler: async function (paymentResponse) {
+                        try {
+                            Swal.fire({
+                                title: 'Payment Successful!',
+                                text: 'Please wait while we confirm your order...',
+                                allowOutsideClick: false,
+                                allowEscapeKey: false,
+                                didOpen: () => {
+                                    Swal.showLoading()
+                                }
+                            })
+
+                            const verifyResponse = await fetch(
+                                '/checkout/verifyRazorpayPayment',
+                                {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json'
+                                    },
+                                    body: JSON.stringify({
+                                        orderId: data.orderId,
+                                        razorpay_payment_id: paymentResponse.razorpay_payment_id,
+                                        razorpay_order_id: paymentResponse.razorpay_order_id,
+                                        razorpay_signature: paymentResponse.razorpay_signature
+                                    })
+                                }
+                            )
+
+                            const verifyData = await verifyResponse.json()
+
+                            if (!verifyResponse.ok || !verifyData.success) {
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Payment Verification Failed',
+                                    text: verifyData.message || 'We could not verify your payment.'
+                                })
+                                return
+                            }
+
+                            window.location.href = `/orderSuccess/${verifyData.orderId}`
+
+                        } catch (error) {
+                            console.error('Payment verification error:', error)
+
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Verification Error',
+                                text: 'Unable to verify your payment. Please contact support.'
+                            })
+                        }
+                    },
+
+                    modal: {
+                        ondismiss: function () {
+                            Swal.fire({
+                                icon: 'info',
+                                title: 'Payment Cancelled',
+                                text: 'You closed the payment window. Your order is still pending.'
+                            })
+                        }
+                    },
+
+                    theme: {
+                        color: '#181512'
+                    }
+                }
+
+                const razorpayCheckout = new Razorpay(options)
+
+                // Handle actual payment failure
+                // Handle actual Razorpay payment failure
+                razorpayCheckout.on('payment.failed', async function (response) {
+                    const paymentId = response.error?.metadata?.payment_id
+
+                    if (!paymentId) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Payment Failed',
+                            text: 'We could not retrieve the payment details. Please contact support.'
+                        })
+                        return
+                    }
+
+                    try {
+                        Swal.fire({
+                            title: 'Updating Order...',
+                            text: 'Please wait while we update your payment status.',
+                            allowOutsideClick: false,
+                            allowEscapeKey: false,
+                            didOpen: () => {
+                                Swal.showLoading()
+                            }
+                        })
+
+                        const failureResponse = await fetch(
+                            '/checkout/handleRazorpayPaymentFailure',
+                            {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({
+                                    orderId: data.orderId,
+                                    razorpayPaymentId: paymentId
+                                })
+                            }
+                        )
+
+                        const failureData = await failureResponse.json()
+
+                        if (!failureResponse.ok || !failureData.success) {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Unable to Update Order',
+                                text: failureData.message || 'Please contact support.'
+                            })
+                            return
+                        }
+
+                        window.location.href = `/orderFailure/${failureData.orderId}`
+
+                    } catch (error) {
+                        console.error('Payment failure handling error:', error)
+
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Something Went Wrong',
+                            text: 'Unable to update your order. Please contact support.'
+                        })
+                    }
+                })
+
+                razorpayCheckout.open()
+            }
+
+
+            
+
+
+
+
 
         } catch (error) {
             console.error('Place order error:', error)
+
             Swal.fire({
                 icon: 'error',
                 title: 'Something Went Wrong',
-                text: 'Unable to place your order. Please try again.'
+                text: 'Unable to process your order. Please try again.'
             })
 
         } finally {
@@ -466,6 +690,7 @@
             placeOrderBtn.innerHTML = originalContent
         }
     })
+
 
 </script>
 

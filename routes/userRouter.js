@@ -8,6 +8,7 @@ const profileController = require('../controllers/user/profileController')
 const addressController = require('../controllers/user/addressController')
 const checkoutController = require('../controllers/user/checkoutController')
 const orderController = require('../controllers/user/orderController')
+const paymentController = require('../controllers/user/paymentController')
 const passport = require('../config/passport')
 const {loginLimiter, otpLimiter, forgotPasswordLimiter, resendOtpLimiter} = require('../middlewares/rateLimiter')
 const {isAuthenticated} = require('../middlewares/auth')
@@ -81,6 +82,7 @@ router.patch('/checkout/selectAddress/:id',isAuthenticated,checkoutController.se
 
 router.post('/checkout/placeOrder',isAuthenticated,orderController.placeOrder)
 router.get('/orderSuccess/:id',isAuthenticated, orderController.loadOrderSuccess)
+router.get('/orderFailure/:id', isAuthenticated, orderController.loadOrderFailure)
 router.get('/orders',isAuthenticated,orderController.loadMyOrders)
 router.get('/order/:orderId',isAuthenticated,orderController.loadOrderDetails)
 router.patch('/order/:orderId/cancelOrder',isAuthenticated,orderController.cancelOrder)
@@ -88,6 +90,10 @@ router.patch('/order/:orderId/cancelItem/:orderItemId',isAuthenticated,orderCont
 router.patch('/order/:orderId/return',isAuthenticated,orderController.requestOrderReturn)
 router.patch('/order/:orderId/returnItem/:orderItemId',isAuthenticated,orderController.requestReturn)
 router.get('/order/:orderId/invoice',isAuthenticated,orderController.downloadInvoice)
+
+router.post('/checkout/createRazorpayOrder',isAuthenticated,paymentController.createRazorpayOrder)
+router.post('/checkout/verifyRazorpayPayment',isAuthenticated,paymentController.verifyRazorpayPayment)
+router.post('/checkout/handleRazorpayPaymentFailure',isAuthenticated,paymentController.handleRazorpayPaymentFailure)
 
 module.exports = router
 
