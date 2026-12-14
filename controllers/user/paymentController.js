@@ -165,6 +165,84 @@ const createRazorpayOrder = async (req, res) => {
 
 
 
+
+// Retry Razorpay Payment
+const retryRazorpayPayment = async (req, res) => {
+    try {
+        const userId = req.session.user.id
+        const { orderId } = req.body
+
+        if (!orderId) {
+            return res.status(400).json({
+                success: false,
+                message: 'Order ID is required.'
+            })
+        }
+
+        const order = await Order.findOne({
+            _id: orderId,
+            user: userId,
+            paymentMethod: 'Razorpay'
+        })
+
+        if (!order) {
+            return res.status(404).json({
+                success: false,
+                message: 'Order not found.'
+            })
+        }
+
+        if (
+            order.paymentStatus !== 'Failed' ||
+            order.orderStatus !== 'Pending'
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'This order is not eligible for payment retry.'
+            })
+        }
+
+        if (!order.finalAmount || order.finalAmount <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid order amount.'
+            })
+        }
+
+        const razorpayOrder = await razorpay.orders.create({
+            amount: Math.round(order.finalAmount * 100),
+            currency: 'INR',
+            receipt: order.orderId
+        })
+
+        order.razorpayOrderId = razorpayOrder.id
+        order.razorpayPaymentId = undefined
+        order.paymentStatus = 'Pending'
+
+        await order.save()
+
+        return res.status(200).json({
+            success: true,
+            key: process.env.RAZORPAY_KEY_ID,
+            razorpayOrderId: razorpayOrder.id,
+            amount: razorpayOrder.amount,
+            currency: razorpayOrder.currency,
+            orderId: order._id
+        })
+
+    } catch (error) {
+        console.error('Razorpay payment retry error:', error)
+
+        return res.status(500).json({
+            success: false,
+            message: 'Unable to retry payment. Please try again.'
+        })
+    }
+}
+
+
+
+
 const verifyRazorpayPayment = async (req, res) => {
     let session
 
@@ -435,6 +513,7 @@ const handleRazorpayPaymentFailure = async (req, res) => {
 
 module.exports = {
     createRazorpayOrder,
+    retryRazorpayPayment ,
     verifyRazorpayPayment,
     handleRazorpayPaymentFailure
 }

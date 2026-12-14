@@ -94,6 +94,7 @@ router.get('/order/:orderId/invoice',isAuthenticated,orderController.downloadInv
 router.post('/checkout/createRazorpayOrder',isAuthenticated,paymentController.createRazorpayOrder)
 router.post('/checkout/verifyRazorpayPayment',isAuthenticated,paymentController.verifyRazorpayPayment)
 router.post('/checkout/handleRazorpayPaymentFailure',isAuthenticated,paymentController.handleRazorpayPaymentFailure)
+router.post('/checkout/retryRazorpayPayment', isAuthenticated, paymentController.retryRazorpayPayment)
 
 module.exports = router
 
