@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Category Offer Management — The Untold Stories</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Inter:wght@400;500;600&amp;display=swap"
+        rel="stylesheet" />
+    <style data-purpose="typography-and-theme">
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9f6f0;
+            color: #1c1917;
+        }
+
+        .font-sans-ui {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col antialiased selection:bg-[#e6dfd5] selection:text-[#1c1917]">
+    <%- include('../partials/admin/header')%>
+    <!-- BEGIN: MainContent -->
+    <main class="flex-1 max-w-[1380px] w-full mx-auto px-6 py-6">
+
+        <!-- Breadcrumb Navigation -->
+        <nav aria-label="Breadcrumb"
+            class="mb-5 text-sm text-[#6b635b] flex items-center gap-2"
+            data-purpose="breadcrumb">
+            <a href="/admin/categories"
+                class="hover:text-[#1c1917] transition-colors">
+                Category
+            </a>
+            <span aria-hidden="true" class="text-[#a8a095]">/</span>
+            <span aria-current="page" class="text-[#1c1917] font-medium">
+                Offers
+            </span>
+        </nav>
+
+        <!-- Main Management Panel -->
+        <section class="bg-[#fdfbf7] border border-[#e6dfd5] rounded-xl p-8 shadow-[0_1px_3px_rgba(28,25,23,0.03)]"
+            data-purpose="offer-management-panel">
+            <!-- Page Header & Primary Action -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-3xl font-normal tracking-tight text-[#1c1917]">Category Offer Management</h1>
+                    <p class="mt-1 text-base text-[#6b635b]">Create, schedule, and manage discounts for different book
+                        categories.</p>
+                </div>
+                <button
+                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#1c1917] hover:bg-[#292524] text-[#fdfbf7] text-sm font-medium rounded-md transition-colors shrink-0 shadow-sm"
+                    type="button"
+                    id="add-offer-btn">
+                    <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"
+                        viewbox="0 0 24 24">
+                        <path d="M12 4.5v15m7.5-7.5h-15" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                    <span>Add Offer</span>
+                </button>
+            </div>
+            <!-- BEGIN: KpiSummaryCards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8" data-purpose="kpi-summary-grid">
+                <!-- Total Category Offers -->
+                <div class="bg-[#f8f4ec] border border-[#e6dfd5] rounded-lg p-6 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-semibold tracking-wider uppercase text-[#57534e]">Total Category Offers
+                        </div>
+                        <div class="mt-2 text-4xl font-normal text-[#1c1917]">12</div>
+                    </div>
+                    <div
+                        class="w-11 h-11 rounded-md border border-[#dcd3c6] bg-[#fdfbf7] flex items-center justify-center text-[#8c4a27]">
+                        <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75"
+                            viewbox="0 0 24 24">
+                            <path
+                                d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z"
+                                stroke-linecap="round" stroke-linejoin="round"></path>
+                            <path d="M6 6h.008v.008H6V6z" stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                    </div>
+                </div>
+                <!-- Active Offers -->
+                <div class="bg-[#f8f4ec] border border-[#e6dfd5] rounded-lg p-6 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-semibold tracking-wider uppercase text-[#57534e]">Active Offers</div>
+                        <div class="mt-2 text-4xl font-normal text-[#1c1917]">6</div>
+                    </div>
+                    <div
+                        class="w-11 h-11 rounded-md border border-[#dcd3c6] bg-[#fdfbf7] flex items-center justify-center text-[#8c4a27]">
+                        <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75"
+                            viewbox="0 0 24 24">
+                            <path
+                                d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z"
+                                stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                    </div>
+                </div>
+                <!-- Scheduled & Inactive -->
+                <div class="bg-[#f8f4ec] border border-[#e6dfd5] rounded-lg p-6 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-semibold tracking-wider uppercase text-[#57534e]">Scheduled &amp;
+                            Inactive</div>
+                        <div class="mt-2 text-4xl font-normal text-[#1c1917]">6</div>
+                    </div>
+                    <div
+                        class="w-11 h-11 rounded-md border border-[#dcd3c6] bg-[#fdfbf7] flex items-center justify-center text-[#57534e]">
+                        <svg aria-hidden="true" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75"
+                            viewbox="0 0 24 24">
+                            <path d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round"
+                                stroke-linejoin="round"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            <!-- END: KpiSummaryCards -->
+            <!-- BEGIN: SearchBar -->
+            <div class="mt-8 bg-[#f8f4ec] border border-[#e6dfd5] rounded-lg p-4" data-purpose="search-toolbar">
+                <div class="relative max-w-md">
+                    <span class="absolute inset-y-0 left-3.5 flex items-center text-[#78716c] pointer-events-none">
+                        <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"
+                            viewbox="0 0 24 24">
+                            <path d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+                                stroke-linecap="round" stroke-linejoin="round"></path>
+                        </svg>
+                    </span>
+                    <input aria-label="Search by offer name or category"
+                        class="w-full pl-10 pr-4 py-2 text-sm bg-[#fdfbf7] border border-[#dcd3c6] rounded-md text-[#1c1917] placeholder-[#8c847a] focus:outline-none focus:ring-1 focus:ring-[#8c4a27] focus:border-[#8c4a27]"
+                        id="offer-search-input" placeholder="Search by offer name or category..." type="search" />
+                </div>
+            </div>
+            <!-- END: SearchBar -->
+            <!-- BEGIN: OffersTable -->
+            <div class="mt-6 border border-[#e6dfd5] rounded-lg overflow-hidden bg-[#fdfbf7]"
+                data-purpose="offers-table-container">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse" id="offers-table">
+                        <thead>
+                            <tr
+                                class="bg-[#f4efe6] border-b border-[#e6dfd5] text-xs font-semibold tracking-wider uppercase text-[#57534e]">
+                                <th class="py-3.5 px-5" scope="col">Offer Name</th>
+                                <th class="py-3.5 px-5" scope="col">Category</th>
+                                <th class="py-3.5 px-5" scope="col">Discount</th>
+                                <th class="py-3.5 px-5" scope="col">Validity Period</th>
+                                <th class="py-3.5 px-5" scope="col">Status</th>
+                                <th class="py-3.5 px-5 text-right" scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#e6dfd5] text-sm">
+                            <% if (offers.length > 0) { %>
+                                <% offers.forEach(offer => { %>
+                            <tr class="hover:bg-[#f9f6f0] transition-colors">
+                                <td class="py-4 px-5 text-lg font-normal text-[#1c1917] whitespace-nowrap">
+                                    <%= offer.name %>
+                                </td>
+                                <td class="py-4 px-5 text-[#44403c] whitespace-nowrap">
+                                    <%= offer.category ? offer.category.name : 'Category unavailable' %>
+                                </td>
+                                <td class="py-4 px-5 font-semibold text-[#9a3412] whitespace-nowrap">
+                                    <%= offer.discountPercentage %>% OFF
+                                </td>
+                                <td class="py-4 px-5 text-[#44403c] whitespace-nowrap">
+                                    <%= new Date(offer.startDate).toLocaleDateString('en-IN') %> 
+                                    – <%= new Date(offer.endDate).toLocaleDateString('en-IN') %>
+                                </td>
+
+                                <%
+                                    const today = new Date();
+                                    today.setHours(0, 0, 0, 0);
+                                    const offerStartDate = new Date(offer.startDate);
+                                    offerStartDate.setHours(0, 0, 0, 0);
+                                    let offerStatus = 'Inactive';
+
+                                    if (offer.isActive) {
+                                        if (offerStartDate > today) {
+                                            offerStatus = 'Scheduled';
+                                        } else if (offer.endDate >= today) {
+                                            offerStatus = 'Active';
+                                        }
+                                    }
+                                %>
+
+                                <td class="py-4 px-5 whitespace-nowrap">
+                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium
+                                        <%= offerStatus === 'Active' ? 'bg-green-100 text-green-800' :
+                                            offerStatus === 'Scheduled' ? 'bg-blue-100 text-blue-800' :
+                                            'bg-red-100 text-red-800' %>">
+                                        <span class="w-1.5 h-1.5 rounded-full
+                                            <%= offerStatus === 'Active' ? 'bg-green-600' :
+                                                offerStatus === 'Scheduled' ? 'bg-blue-600' :
+                                                'bg-red-600' %>">
+                                        </span>
+                                        <%= offerStatus %>
+                                    </span>
+                                </td>
+                                <!-- Actions -->
+                                <td class="py-4 px-5 text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-2">
+                                        <button
+                                            class="edit-offer-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#dcd3c6] bg-[#fdfbf7] hover:bg-[#f2ece1] text-xs font-medium text-[#1c1917] transition-colors"
+                                            type="button"
+                                            data-id="<%= offer._id %>"
+                                            data-name="<%= offer.name %>"
+                                            data-category="<%= offer.category ? offer.category._id : '' %>"
+                                            data-discount="<%= offer.discountPercentage %>"
+                                            data-start-date="<%= new Date(offer.startDate).getFullYear() %>-<%= String(new Date(offer.startDate).getMonth() + 1).padStart(2, '0') %>-<%= String(new Date(offer.startDate).getDate()).padStart(2, '0') %>"
+                                            data-end-date="<%= new Date(offer.endDate).getFullYear() %>-<%= String(new Date(offer.endDate).getMonth() + 1).padStart(2, '0') %>-<%= String(new Date(offer.endDate).getDate()).padStart(2, '0') %>">
+                                            <svg aria-hidden="true" class="w-3.5 h-3.5 text-[#57534e]" fill="none"
+                                                stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                                                <path
+                                                    d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125"
+                                                    stroke-linecap="round" stroke-linejoin="round"></path>
+                                            </svg>
+                                            Edit
+                                        </button>
+                                        <button
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#e6d5d2] bg-[#fdfbf7] hover:bg-[#fdf2f2] text-xs font-medium text-[#991b1b] transition-colors"
+                                            type="button">
+                                            <svg aria-hidden="true" class="w-3.5 h-3.5" fill="none"
+                                                stroke="currentColor" stroke-width="1.75" viewbox="0 0 24 24">
+                                                <path
+                                                    d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"
+                                                    stroke-linecap="round" stroke-linejoin="round"></path>
+                                            </svg>
+                                            Delete
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <% }) %>
+                            <% } else { %>
+                                <tr>
+                                    <td colspan="6" class="py-10 px-5 text-center text-[#78716c]">
+                                        No category offers found.
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Pagination Controls -->
+                <div class="bg-[#f8f4ec] border-t border-[#e6dfd5] px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-4"
+                    data-purpose="table-pagination">
+                    <div class="text-sm text-[#6b635b]">Showing 1 to 6 of 12 offers</div>
+                    <nav aria-label="Pagination" class="inline-flex items-center gap-1.5">
+                        <button
+                            class="px-3 py-1.5 rounded border border-[#dcd3c6] bg-[#fdfbf7] text-xs font-medium text-[#57534e] hover:bg-[#f2ece1] transition-colors"
+                            type="button">Prev</button>
+                        <button aria-current="page"
+                            class="w-8 h-8 rounded bg-[#1c1917] text-xs font-semibold text-[#fdfbf7] flex items-center justify-center"
+                            type="button">1</button>
+                        <button
+                            class="w-8 h-8 rounded border border-[#dcd3c6] bg-[#fdfbf7] text-xs font-medium text-[#1c1917] hover:bg-[#f2ece1] flex items-center justify-center transition-colors"
+                            type="button">2</button>
+                        <button
+                            class="px-3 py-1.5 rounded border border-[#dcd3c6] bg-[#fdfbf7] text-xs font-medium text-[#1c1917] hover:bg-[#f2ece1] transition-colors"
+                            type="button">Next</button>
+                    </nav>
+                </div>
+            </div>
+            <!-- END: OffersTable -->
+        </section>
+    </main>
+    <!-- END: MainContent -->
+
+
+
+    <!-- Add Category Offer Modal -->
+    <div id="add-offer-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 px-4">
+
+        <div class="bg-white w-full max-w-lg rounded-xl shadow-xl p-6">
+
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-semibold text-[#1c1917]" id="offer-modal-title">
+                    Add Category Offer
+                </h2>
+
+                <button type="button" id="close-offer-modal"
+                    class="text-gray-500 hover:text-gray-800 text-2xl">
+                    &times;
+                </button>
+            </div>
+
+            <p class="text-sm text-[#6b635b] mb-6">
+                Add a new discount offer for a category.
+            </p>
+
+            <!-- Offer Form -->
+            <form id="add-offer-form" novalidate>
+                <input type="hidden" id="edit-offer-id" name="offerId">
+                <!-- Offer Name -->
+                <div class="mb-4">
+                    <label for="offer-name"
+                        class="block text-sm font-medium text-[#1c1917] mb-2">
+                        Offer Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="offer-name"
+                        name="name"
+                        required
+                        placeholder="Enter offer name"
+                        class="w-full px-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#8a6b45]">
+                </div>
+
+                <!-- Category -->
+                <div class="mb-4">
+                    <label for="offer-category"
+                        class="block text-sm font-medium text-[#1c1917] mb-2">
+                        Select Category
+                    </label>
+
+                    <select
+                        id="offer-category"
+                        name="category"
+                        required
+                        class="w-full px-3 py-2.5 border border-gray-300 rounded-md bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#8a6b45]">
+
+                        <option value="">Choose a category</option>
+
+                        <% categories.forEach(category => { %>
+                            <option value="<%= category._id %>">
+                                <%= category.name %>
+                            </option>
+                        <% }) %>
+
+                    </select>
+                </div>
+
+                <!-- Discount Percentage -->
+                <div class="mb-4">
+                    <label for="discount-percentage"
+                        class="block text-sm font-medium text-[#1c1917] mb-2">
+                        Discount Percentage (%)
+                    </label>
+
+                    <input
+                        type="number"
+                        id="discount-percentage"
+                        name="discountPercentage"
+                        required
+                        min="1"
+                        max="100"
+                        placeholder="Enter discount percentage"
+                        class="w-full px-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#8a6b45]">
+                </div>
+
+                <!-- Start Date -->
+                <div class="mb-4">
+                    <label for="offer-start-date"
+                        class="block text-sm font-medium text-[#1c1917] mb-2">
+                        Start Date
+                    </label>
+
+                    <input
+                        type="date"
+                        id="offer-start-date"
+                        name="startDate"
+                        min="<%= new Date().toLocaleDateString('en-CA') %>"
+                        required
+                        class="w-full px-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#8a6b45]">
+                </div>
+
+                <!-- End Date -->
+                <div class="mb-6">
+                    <label for="offer-end-date"
+                        class="block text-sm font-medium text-[#1c1917] mb-2">
+                        End Date
+                    </label>
+
+                    <input
+                        type="date"
+                        id="offer-end-date"
+                        name="endDate"
+                        required
+                        min="<%= new Date().toLocaleDateString('en-CA') %>"
+                        class="w-full px-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#8a6b45]">
+                </div>
+
+                <!-- Buttons -->
+                <div class="flex justify-end gap-3">
+                    <button
+                        type="submit"
+                        class="px-5 py-2.5 bg-[#1c1917] hover:bg-[#292524] text-white text-sm font-medium rounded-md transition-colors"
+                        id="save-offer-btn">
+                        Save Offer
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+
+
+    <%- include('../partials/admin/footer')%>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script data-purpose="table-search-filter">
+
+        // Live filter for offers table by offer name or category
+        const searchInput = document.getElementById('offer-search-input');
+        const tableRows = document.querySelectorAll('#offers-table tbody tr');
+
+        if (searchInput) {
+            searchInput.addEventListener('input', (event) => {
+                const query = event.target.value.trim().toLowerCase();
+                tableRows.forEach((row) => {
+                    const offerName = row.cells[0]?.textContent.toLowerCase() || '';
+                    const category = row.cells[1]?.textContent.toLowerCase() || '';
+                    const matches = offerName.includes(query) || category.includes(query);
+                    row.style.display = matches ? '' : 'none';
+                });
+            });
+        }
+
+
+
+
+
+
+
+        // add offer modal
+        const addOfferBtn = document.getElementById('add-offer-btn');
+        const addOfferModal = document.getElementById('add-offer-modal');
+        const closeOfferModal = document.getElementById('close-offer-modal');
+
+        addOfferBtn.addEventListener('click', () => {
+
+            // Reset form fields
+            addOfferForm.reset();
+
+            // Clear the offer ID
+            document.getElementById('edit-offer-id').value = '';
+
+            // Set Add mode
+            document.getElementById('offer-modal-title').textContent = 'Add Category Offer';
+            document.getElementById('save-offer-btn').textContent = 'Save Offer';
+
+
+            addOfferModal.classList.remove('hidden');
+            addOfferModal.classList.add('flex');
+        });
+
+        closeOfferModal.addEventListener('click', () => {
+            addOfferModal.classList.add('hidden');
+            addOfferModal.classList.remove('flex');
+        });
+
+        addOfferModal.addEventListener('click', (event) => {
+            if (event.target === addOfferModal) {
+                addOfferModal.classList.add('hidden');
+                addOfferModal.classList.remove('flex');
+            }
+        });
+
+
+
+
+
+
+        // add offer form validation
+        const addOfferForm = document.getElementById('add-offer-form');
+        addOfferForm.addEventListener('submit', async(event) => {
+            event.preventDefault();
+
+            const offerId = document.getElementById('edit-offer-id').value;
+            const isEditMode = Boolean(offerId);
+
+            const offerName = document.getElementById('offer-name').value.trim();
+            const category = document.getElementById('offer-category').value;
+            const discount = Number(document.getElementById('discount-percentage').value);
+            const startDate = document.getElementById('offer-start-date').value;
+            const endDate = document.getElementById('offer-end-date').value;
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const selectedStartDate = new Date(startDate + 'T00:00:00');
+            const selectedEndDate = new Date(endDate + 'T00:00:00');
+
+            // Validate offer name
+            if (!offerName) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Offer name required',
+                    text: 'Please enter a valid offer name.'
+                });
+                return;
+            }
+
+            // Validate category
+            if (!category) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Category required',
+                    text: 'Please select a category.'
+                });
+                return;
+            }
+
+            // Validate discount percentage
+            if (!Number.isFinite(discount) || discount < 1 || discount > 100) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Invalid discount',
+                    text: 'Discount must be between 1% and 100%.'
+                });
+                return;
+            }
+
+            // Validate dates
+            if (!startDate || !endDate) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Dates required',
+                    text: 'Please select both start and end dates.'
+                });
+                return;
+            }
+
+            if (!isEditMode && selectedStartDate < today) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Invalid start date',
+                    text: 'Start date cannot be in the past.'
+                });
+                return;
+            }
+
+
+            if (selectedEndDate < today) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Invalid end date',
+                    text: 'End date cannot be in the past.'
+                });
+                return;
+            }
+
+            // End date must be later than start date
+            if (selectedEndDate <= selectedStartDate) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Invalid date range',
+                    text: 'End date must be later than the start date.'
+                });
+                return;
+            }
+
+
+
+
+
+            // All client-side validations passed
+            try {
+
+                const url = isEditMode
+                    ? `/admin/category-offers/${offerId}`
+                    : '/admin/category-offers';
+
+                const method = isEditMode ? 'PATCH' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name: offerName,
+                        category: category,
+                        discountPercentage: discount,
+                        startDate: startDate,
+                        endDate: endDate
+                    })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || 'Failed to create offer.');
+                }
+
+                // Show success message
+                await Swal.fire({
+                    icon: 'success',
+                    title: isEditMode ? 'Offer Updated!' : 'Offer Created!',
+                    text: result.message
+                });
+
+                window.location.reload();
+
+                // Reset form and close modal
+                addOfferForm.reset();
+
+                addOfferModal.classList.add('hidden');
+                addOfferModal.classList.remove('flex');
+
+            } catch (error) {
+
+                console.error('Offer creation error:', error);
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Unable to Create Offer',
+                    text: error.message || 'Something went wrong. Please try again.'
+                });
+
+            }
+
+        });
+
+
+
+
+
+
+
+
+
+
+        // Edit Category Offer
+        const editOfferButtons = document.querySelectorAll('.edit-offer-btn');
+        editOfferButtons.forEach(button => {
+
+            button.addEventListener('click', () => {
+
+                // Get offer details from the Edit button
+                const offerId = button.dataset.id;
+                const offerName = button.dataset.name;
+                const category = button.dataset.category;
+                const discount = button.dataset.discount;
+                const startDate = button.dataset.startDate;
+                const endDate = button.dataset.endDate;
+
+
+                // Populate the existing form
+                document.getElementById('offer-name').value = offerName;
+                document.getElementById('offer-category').value = category;
+                document.getElementById('discount-percentage').value = discount;
+                document.getElementById('offer-start-date').value = startDate;
+                document.getElementById('offer-end-date').value = endDate;
+
+                // Store the selected offer ID
+                document.getElementById('edit-offer-id').value = offerId;
+
+                // Change modal title
+                document.getElementById('offer-modal-title').textContent = 'Edit Category Offer';
+
+                // Change submit button text
+                document.getElementById('save-offer-btn').textContent = 'Save Changes';
+
+
+                // Open the existing modal
+                addOfferModal.classList.remove('hidden');
+                addOfferModal.classList.add('flex');
+
+            });
+
+        });
+
+
+
+
+
+
+    </script>
+
+</body>
+
+</html>

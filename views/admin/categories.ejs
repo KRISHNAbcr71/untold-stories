@@ -209,51 +209,78 @@
         </article>
       </section>
       <!-- END: MetricCards -->
+
       <!-- BEGIN: SearchFilterBar -->
       <section class="space-y-3 mb-6" data-purpose="filters-and-search">
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <!-- Search Input Bar with Clear Button -->
 
-
+          <!-- Search Input Bar -->
           <form action="/admin/categories" method="GET"
-            class="relative flex-1 bg-white border border-[#ded7ce] rounded-lg shadow-2xs focus-within:border-[#7d746b] focus-within:ring-1 focus-within:ring-[#7d746b] transition">
+            class="relative flex-1 sm:w-[1150px] sm:flex-none bg-white border border-[#ded7ce] rounded-lg shadow-2xs focus-within:border-[#7d746b] focus-within:ring-1 focus-within:ring-[#7d746b] transition">
+
             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#8e857b]">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  stroke-linecap="round" stroke-linejoin="round">
                 </path>
               </svg>
             </div>
+
             <input
               class="w-full pl-10 pr-10 py-2.5 bg-transparent border-0 text-xs sm:text-[13px] text-[#221e1a] placeholder-[#9f968c] focus:ring-0 focus:outline-none"
-              id="searchInput" placeholder="Search category by name..." name="search" value="<% search || '' %>"
+              id="searchInput"
+              placeholder="Search category by name..."
+              name="search"
+              value="<%= search || '' %>"
               type="text">
+
             <button aria-label="Clear Search Input"
               class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#b3aaa0] hover:text-[#221e1a] transition"
               id="clearSearchBtn" type="button">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="M6 18L18 6M6 6l12 12"
+                  stroke-linecap="round" stroke-linejoin="round"></path>
               </svg>
             </button>
           </form>
 
+          <!-- Action Buttons -->
+          <div class="flex items-center gap-2">
+            <!-- Offers Button -->
+            <a href="/admin/category-offers"
+              class="h-[42px] px-4 bg-[#8a6b45] hover:bg-[#735735] text-white rounded-lg flex items-center justify-center space-x-2 text-xs font-semibold uppercase tracking-wider shadow-xs transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M4 7h16M4 12h16M4 17h16"
+                  stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+              <span>Offers</span>
+            </a>
 
-          <!-- Add Category Primary Action Button -->
-          <button
-            class="h-[42px] px-4 bg-[#1e1b19] hover:bg-black text-white rounded-lg flex items-center justify-center space-x-2 text-xs font-semibold uppercase tracking-wider shadow-xs transition"
-            id="addCategoryBtn" type="button">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round"></path>
-            </svg>
-            <span class="">Add Category</span>
-          </button>
+
+
+            <!-- Add Category Button -->
+            <button
+              class="h-[42px] px-4 bg-[#1e1b19] hover:bg-black text-white rounded-lg flex items-center justify-center space-x-2 text-xs font-semibold uppercase tracking-wider shadow-xs transition"
+              id="addCategoryBtn" type="button">
+
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+
+              <span>Add Category</span>
+            </button>
+
+          </div>
         </div>
-        <!-- Result Counter Sub-text -->
+
+        <!-- Result Counter -->
         <div class="flex justify-end pr-1">
           <span class="text-[10px] tracking-[0.16em] uppercase font-semibold text-[#8a8176]">
             SHOWING <%= categories.length %> OF <%= totalCategories %> REGISTERED RECORDS
           </span>
         </div>
       </section>
+
 
       <!-- END: SearchFilterBar -->
       <!-- BEGIN: CategoryTableContainer -->
@@ -269,6 +296,7 @@
                 <th class="py-3.5 px-6 w-[34%] font-medium" scope="col">Description</th>
                 <th class="py-3.5 px-6 w-[12%] font-medium" scope="col">Status</th>
                 <th class="py-3.5 px-6 w-[12%] font-medium text-center" scope="col">Actions</th>
+                <th class="py-3.5 px-6 w-[12%] font-medium text-center" scope="col">Offer</th>
                 <th class="py-3.5 px-6 w-[7%] font-medium text-center" scope="col">Edit</th>
                 <th class="py-3.5 px-6 w-[7%] font-medium text-center" scope="col">Delete</th>
               </tr>
@@ -461,6 +489,9 @@
         </form>
       </div>
     </div>
+
+
+
 
     <%- include('../partials/admin/footer')%>
 
@@ -860,6 +891,7 @@
       })
     })
   })
+
 
 
 
