@@ -3,28 +3,81 @@ const CategoryOffer = require('../../models/CategoryOffer');
 const Category = require('../../models/Category');
 
 
-// Load Category Offers Page
+
 const loadCategoryOffers = async (req, res) => {
     try {
-
-        // Fetch available categories for the Add Offer form
         const categories = await Category.find({
             isListed: true,
             isDeleted: false
         }).sort({ name: 1 });
 
+        const search = req.query.search || '';
+        const currentPage = Math.max(1, parseInt(req.query.page) || 1);
+        const limit = 3;
 
-        // Fetch all non-deleted category offers
-        const offers = await CategoryOffer.find({
+        let offerQuery = {
             isDeleted: false
-        })
-            .populate('category', 'name')
-            .sort({ createdAt: -1 });
+        };
 
+        if (search.trim()) {
+            const searchRegex = new RegExp(
+                search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+                'i'
+            );
+
+            const matchingCategories = await Category.find({
+                name: searchRegex
+            }).select('_id');
+
+            const categoryIds = matchingCategories.map(category => category._id);
+
+            offerQuery.$or = [
+                { name: searchRegex },
+                { category: { $in: categoryIds } }
+            ];
+        }
+
+        const totalOffers = await CategoryOffer.countDocuments(offerQuery);
+
+        const totalPages = Math.ceil(totalOffers / limit);
+        const page = Math.min(currentPage, Math.max(totalPages, 1));
+        const skip = (page - 1) * limit;
+
+        const offers = await CategoryOffer.find(offerQuery)
+            .populate('category', 'name')
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit);
+
+        const startIndex = totalOffers === 0 ? 0 : skip + 1;
+        const endIndex = Math.min(skip + offers.length, totalOffers);
+
+        const allOffers = await CategoryOffer.find({
+            isDeleted: false
+        }).select('isActive startDate endDate');
+
+        const currentDate = new Date();
+
+        const activeOffers = allOffers.filter(offer =>
+            offer.isActive &&
+            offer.startDate <= currentDate &&
+            offer.endDate >= currentDate
+        ).length;
+
+        const scheduledInactiveOffers = allOffers.length - activeOffers;
 
         return res.render('category-offer', {
             categories,
-            offers
+            offers,
+            totalOffers: allOffers.length,
+            activeOffers,
+            scheduledInactiveOffers,
+            search,
+            currentPage: page,
+            totalPages,
+            resultCount: totalOffers,
+            startIndex,
+            endIndex
         });
 
     } catch (error) {
@@ -35,7 +88,9 @@ const loadCategoryOffers = async (req, res) => {
 
 
 
-// Convert date input into a valid Date object
+
+
+
 const parseDateInput = (dateString, isEndDate = false) => {
 
     if (
@@ -46,10 +101,8 @@ const parseDateInput = (dateString, isEndDate = false) => {
     }
 
     const [year, month, day] = dateString.split('-').map(Number);
-
     const date = new Date(year, month - 1, day);
 
-    // Reject invalid calendar dates
     if (
         date.getFullYear() !== year ||
         date.getMonth() !== month - 1 ||
@@ -58,7 +111,6 @@ const parseDateInput = (dateString, isEndDate = false) => {
         return null;
     }
 
-    // Include the entire end date in the offer validity period
     if (isEndDate) {
         date.setHours(23, 59, 59, 999);
     }
@@ -67,20 +119,15 @@ const parseDateInput = (dateString, isEndDate = false) => {
 }
 
 
-// Get today's date in YYYY-MM-DD format
 const getTodayDateString = () => {
-
     const today = new Date();
-
     const year = today.getFullYear();
     const month = String(today.getMonth() + 1).padStart(2, '0');
     const day = String(today.getDate()).padStart(2, '0');
-
     return `${year}-${month}-${day}`;
 }
 
 
-// Create Category Offer
 const createCategoryOffer = async (req, res) => {
     try {
 
@@ -92,8 +139,6 @@ const createCategoryOffer = async (req, res) => {
             endDate
         } = req.body || {};
 
-
-        // Validate offer name
         const offerName = typeof name === 'string' ? name.trim() : '';
 
         if (!offerName) {
@@ -103,10 +148,12 @@ const createCategoryOffer = async (req, res) => {
             });
         }
 
-        // Check whether an active offer already uses this name
         const existingOffer = await CategoryOffer.findOne({
             name: offerName,
             isDeleted: false
+        }).collation({
+            locale: 'en',
+            strength: 2
         });
 
         if (existingOffer) {
@@ -116,8 +163,24 @@ const createCategoryOffer = async (req, res) => {
             });
         }
 
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
 
-        // Validate category ID
+        const existingActiveOffer = await CategoryOffer.findOne({
+            category,
+            isActive: true,
+            isDeleted: false,
+            startDate: { $lte: today },
+            endDate: { $gte: today }
+        });
+
+        if (existingActiveOffer) {
+            return res.status(400).json({
+                success: false,
+                message: 'An active offer already exists for this category.'
+            });
+        }
+
         if (!category || !mongoose.Types.ObjectId.isValid(category)) {
             return res.status(400).json({
                 success: false,
@@ -125,8 +188,6 @@ const createCategoryOffer = async (req, res) => {
             });
         }
 
-
-        // Check whether the category exists and is available
         const existingCategory = await Category.findOne({
             _id: category,
             isListed: true,
@@ -140,10 +201,7 @@ const createCategoryOffer = async (req, res) => {
             });
         }
 
-
-        // Validate discount percentage
         const discount = Number(discountPercentage);
-
         if (
             discountPercentage === undefined ||
             discountPercentage === null ||
@@ -158,8 +216,6 @@ const createCategoryOffer = async (req, res) => {
             });
         }
 
-
-        // Validate dates
         if (!startDate || !endDate) {
             return res.status(400).json({
                 success: false,
@@ -167,7 +223,6 @@ const createCategoryOffer = async (req, res) => {
             });
         }
 
-        // Prevent past start dates
         if (startDate < getTodayDateString()) {
             return res.status(400).json({
                 success: false,
@@ -175,7 +230,6 @@ const createCategoryOffer = async (req, res) => {
             });
         }
 
-        // Convert date strings into Date objects
         const offerStartDate = parseDateInput(startDate);
         const offerEndDate = parseDateInput(endDate, true);
 
@@ -186,7 +240,6 @@ const createCategoryOffer = async (req, res) => {
             });
         }
 
-        // End date must be later than start date
         if (endDate <= startDate) {
             return res.status(400).json({
                 success: false,
@@ -194,8 +247,6 @@ const createCategoryOffer = async (req, res) => {
             });
         }
 
-
-        // Create and save the offer
         const newOffer = new CategoryOffer({
             name: offerName,
             category,
@@ -237,12 +288,10 @@ const createCategoryOffer = async (req, res) => {
 
 
 
-// Update Category Offer
 const updateCategoryOffer = async (req, res) => {
     try {
 
         const { id } = req.params;
-
         const {
             name,
             category,
@@ -251,8 +300,6 @@ const updateCategoryOffer = async (req, res) => {
             endDate
         } = req.body || {};
 
-
-        // Validate offer ID
         if (!mongoose.Types.ObjectId.isValid(id)) {
             return res.status(400).json({
                 success: false,
@@ -260,8 +307,6 @@ const updateCategoryOffer = async (req, res) => {
             });
         }
 
-
-        // Validate offer name
         const offerName = typeof name === 'string' ? name.trim() : '';
 
         if (!offerName) {
@@ -271,12 +316,13 @@ const updateCategoryOffer = async (req, res) => {
             });
         }
 
-
-        // Check whether another active offer uses this name
         const existingOffer = await CategoryOffer.findOne({
             name: offerName,
             isDeleted: false,
             _id: { $ne: id }
+        }).collation({
+            locale: 'en',
+            strength: 2
         });
 
         if (existingOffer) {
@@ -286,8 +332,6 @@ const updateCategoryOffer = async (req, res) => {
             });
         }
 
-
-        // Find the offer being edited
         const offer = await CategoryOffer.findOne({
             _id: id,
             isDeleted: false
@@ -300,8 +344,6 @@ const updateCategoryOffer = async (req, res) => {
             });
         }
 
-
-        // Validate category ID
         if (!category || !mongoose.Types.ObjectId.isValid(category)) {
             return res.status(400).json({
                 success: false,
@@ -309,8 +351,6 @@ const updateCategoryOffer = async (req, res) => {
             });
         }
 
-
-        // Check whether the category exists and is available
         const existingCategory = await Category.findOne({
             _id: category,
             isListed: true,
@@ -324,8 +364,6 @@ const updateCategoryOffer = async (req, res) => {
             });
         }
 
-
-        // Validate discount percentage
         const discount = Number(discountPercentage);
 
         if (
@@ -342,8 +380,6 @@ const updateCategoryOffer = async (req, res) => {
             });
         }
 
-
-        // Validate dates
         if (!startDate || !endDate) {
             return res.status(400).json({
                 success: false,
@@ -368,8 +404,6 @@ const updateCategoryOffer = async (req, res) => {
             });
         }
 
-
-        // Update offer details
         offer.name = offerName;
         offer.category = category;
         offer.discountPercentage = discount;
@@ -377,7 +411,6 @@ const updateCategoryOffer = async (req, res) => {
         offer.endDate = offerEndDate;
 
         await offer.save();
-
 
         return res.status(200).json({
             success: true,
@@ -410,9 +443,52 @@ const updateCategoryOffer = async (req, res) => {
 
 
 
+const deleteCategoryOffer = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid category offer ID.'
+            });
+        }
+
+        const offer = await CategoryOffer.findOne({
+            _id: id,
+            isDeleted: false
+        });
+
+        if (!offer) {
+            return res.status(404).json({
+                success: false,
+                message: 'Category offer not found.'
+            });
+        }
+
+        offer.isDeleted = true;
+        await offer.save();
+
+        return res.status(200).json({
+            success: true,
+            message: 'Category offer deleted successfully.'
+        });
+
+    } catch (error) {
+        console.error('Delete Category Offer Error:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Something went wrong while deleting the category offer.'
+        });
+    }
+};
+
+
 module.exports = {
     loadCategoryOffers,
     createCategoryOffer,
-    updateCategoryOffer
+    updateCategoryOffer,
+    deleteCategoryOffer
 };
 

@@ -51,5 +51,6 @@ router.patch('/orders/:orderId/return-review',orderController.reviewOrderReturn)
 router.get('/category-offers',categoryOfferController.loadCategoryOffers);
 router.post('/category-offers', categoryOfferController.createCategoryOffer);
 router.patch('/category-offers/:id', categoryOfferController.updateCategoryOffer);
+router.delete('/category-offers/:id', categoryOfferController.deleteCategoryOffer);
 
 module.exports = router

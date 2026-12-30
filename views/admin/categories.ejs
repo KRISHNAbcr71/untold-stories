@@ -6,7 +6,7 @@
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
   <title>Category Management | The Untold Stories</title>
   <!-- Tailwind CSS CDN with forms plugin -->
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <!-- Tailwind Configuration -->
   <script>
     tailwind.config = {
@@ -280,9 +280,8 @@
           </span>
         </div>
       </section>
-
-
       <!-- END: SearchFilterBar -->
+
       <!-- BEGIN: CategoryTableContainer -->
       <div class="border border-[#e7e2dc] bg-[#fbf9f6] rounded-t-lg overflow-hidden shadow-2xs"
         data-purpose="category-table-wrapper">
@@ -336,13 +335,21 @@
                         </span>
                       </span>
                     </td>
-
                     <td class="py-4 px-6 text-center">
                       <button aria-label="<%= category.isListed ? 'Unlist' : 'List' %> Category"
                         class="action-toggle-btn px-3 py-1 text-[11px] font-semibold tracking-wider rounded border border-[#cac2b6] text-[#332c25] hover:bg-white hover:border-[#1e1b18] transition uppercase"
                         data-category-id="<%= category._id %>" data-is-listed="<%= category.isListed %>" type="button">
                         <%= category.isListed ? 'Unlist' : 'List' %>
                       </button>
+                    </td>
+                    <td class="py-4 px-6 text-center">        
+                      <% if (categoryOfferMap[category._id.toString()] !== undefined) { %>
+                        <span class="text-[#1e683b] font-semibold text-xs">
+                            <%= categoryOfferMap[category._id.toString()] %>%
+                        </span>
+                      <% } else { %>
+                        <span class="text-[#8c8278]">-</span>
+                      <% } %>
                     </td>
                     <td class="py-4 px-6 text-center">
                       <button aria-label="Edit Category"
@@ -437,61 +444,47 @@
 
     <!-- Add Category Modal -->
     <div id="addCategoryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
-
       <div class="w-full max-w-md rounded-xl bg-[#fbf9f5] p-6 shadow-xl">
-
         <div class="mb-6 flex items-center justify-between">
           <h2 id="categoryModalTitle" class="font-serif text-2xl font-semibold text-[#1e1b19]">
             Add New Category
           </h2>
-
           <button type="button" id="closeCategoryModal" class="text-2xl text-[#8e8170] hover:text-black">
             &times;
           </button>
         </div>
-
         <form id="addCategoryForm" novalidate>
           <input type="hidden" id="categoryId" name="categoryId">
-
           <div class="mb-4">
             <label for="categoryName" class="mb-2 block text-sm font-medium text-[#1e1b19]">
               Category Name
             </label>
-
             <input type="text" id="categoryName" name="name" required placeholder="Enter category name"
               class="w-full rounded-lg border border-[#e5dfd2] bg-white px-4 py-3 text-sm outline-none focus:border-[#d4a373]">
             <p id="categoryNameError" class="text-red-500 text-xs mt-1 min-h-[16px]"></p>
           </div>
-
           <div class="mb-6">
             <label for="categoryDescription" class="mb-2 block text-sm font-medium text-[#1e1b19]">
               Description
             </label>
-
             <textarea id="categoryDescription" name="description" rows="4" required
               placeholder="Enter category description"
               class="w-full resize-none rounded-lg border border-[#e5dfd2] bg-white px-4 py-3 text-sm outline-none focus:border-[#d4a373]"></textarea>
             <p id="categoryDescriptionError" class="text-red-500 text-xs mt-1 min-h-[16px]"></p>
           </div>
-
           <div class="flex justify-end gap-3">
             <button type="button" id="cancelCategoryModal"
               class="rounded-lg border border-[#e5dfd2] px-5 py-2.5 text-sm font-semibold text-[#1e1b19] hover:bg-[#f5f1e8]">
               Cancel
             </button>
-
             <button type="submit" id="categoryModalSubmit"
               class="rounded-lg bg-[#1e1b19] px-5 py-2.5 text-sm font-semibold text-white hover:bg-black">
               Save Category
             </button>
           </div>
-
         </form>
       </div>
     </div>
-
-
-
 
     <%- include('../partials/admin/footer')%>
 
@@ -664,7 +657,6 @@
 
   })
 
-  // clearing errors
   categoryNameInput.addEventListener('input', () => {
     categoryNameError.textContent = ''
   })
@@ -687,8 +679,6 @@
       openEditCategoryModal(category)
     })
   })
-
-
 
 
 
@@ -891,11 +881,6 @@
       })
     })
   })
-
-
-
-
-
 
 
 
