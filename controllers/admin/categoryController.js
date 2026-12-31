@@ -1,4 +1,5 @@
 const Category = require('../../models/Category')
+const CategoryOffer = require('../../models/CategoryOffer')
 const mongoose = require('mongoose')
 
 const loadCategories = async (req,res)=>{
@@ -18,7 +19,6 @@ const loadCategories = async (req,res)=>{
                 $options:'i'
             }
         }
-
         
         const totalCategories = await Category.countDocuments(query)
         const totalPages = Math.ceil(totalCategories/limit)
@@ -37,6 +37,24 @@ const loadCategories = async (req,res)=>{
             isListed:false
         })
 
+        const today = new Date();
+
+        today.setHours(0, 0, 0, 0);
+
+        const activeOffers = await CategoryOffer.find({
+            category: { $in: categories.map(category => category._id) },
+            isActive: true,
+            isDeleted: false,
+            startDate: { $lte: today },
+            endDate: { $gte: today }
+        });
+
+        const categoryOfferMap = {};
+
+        activeOffers.forEach((offer) => {
+            categoryOfferMap[offer.category.toString()] = offer.discountPercentage;
+        });
+
         res.render('categories',{
             categories,
             search,
@@ -45,7 +63,9 @@ const loadCategories = async (req,res)=>{
             totalCategories,
             categoryCount,
             listedCategories,
-            unlistedCategories
+            unlistedCategories,
+            activeOffers,
+            categoryOfferMap
         })
 
     } catch (error) {
@@ -101,8 +121,6 @@ const addCategory = async(req,res)=>{
                 message:'Description can contain only letters and spaces.'
             })
         }
-
-
 
         const existingCategory = await Category.findOne({
             name:{$regex: `^${categoryName}$`, $options:'i'},
@@ -196,7 +214,6 @@ const updateCategory = async(req,res)=>{
             })
         }
 
-        // duplicate name check
         const existingCategory = await Category.findOne({
             name:{
                 $regex:`^${categoryName}$`,
@@ -212,7 +229,6 @@ const updateCategory = async(req,res)=>{
             })
         }
 
-        // category existence check
         const category = await Category.findOne({
             _id:id,
             isDeleted:false

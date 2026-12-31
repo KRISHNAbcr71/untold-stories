@@ -152,9 +152,16 @@
                                             Qty: <%= item.quantity %>
                                         </p>
 
-                                        <p class="text-[11px] text-[#938980] mt-0.5">
-                                            Price: ₹<%= item.price.toLocaleString('en-IN') %>
-                                        </p>
+                                        <div class="mt-0.5">
+                                            <% if (item.originalPrice && item.originalPrice > item.price) { %>
+                                                <span class="text-[11px] text-[#938980] line-through">
+                                                    ₹<%= item.originalPrice.toLocaleString('en-IN') %>
+                                                </span>
+                                            <% } %>
+                                            <span class="text-[11px] text-[#938980]">
+                                                Price: ₹<%= item.price.toLocaleString('en-IN') %>
+                                            </span>
+                                        </div>
 
                                     </div>
 

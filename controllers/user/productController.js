@@ -1,115 +1,252 @@
 const Product = require('../../models/Product');
 const Category = require('../../models/Category');
+const CategoryOffer = require('../../models/CategoryOffer')
 const mongoose = require('mongoose')
 
-const loadShop = async(req,res)=>{
+
+const loadShop = async (req, res) => {
     try {
-        const search = req.query.search || ''
-        const sort = req.query.sort || ''
-        const selectedCategory = (req.query.category || '').trim()
-        const selectedAuthor = req.query.author || ''
-        const selectedPriceRange = req.query.priceRange || ''
-        const requestedPage = parseInt(req.query.page) || 1
-        const page = Math.max(requestedPage,1)
-        const limit = 6
-        const skip = (page - 1) * limit
-        const searchFilter = {}
-        const categoryFilter = {}
-        const authorFilter = {}
-        const priceFilter = {}
+        const search = req.query.search || '';
+        const sort = req.query.sort || '';
+        const selectedCategory = (req.query.category || '').trim();
+        const selectedAuthor = req.query.author || '';
+        const selectedPriceRange = req.query.priceRange || '';
 
-        if(search){
-            searchFilter.productName={
-                $regex:search,
-                $options:'i'
-            }
+        const requestedPage = parseInt(req.query.page) || 1;
+        const page = Math.max(requestedPage, 1);
+        const limit = 6;
+        const skip = (page - 1) * limit;
+
+        const searchFilter = {};
+        const categoryFilter = {};
+        const authorFilter = {};
+
+        if (search) {
+            searchFilter.productName = {
+                $regex: search,
+                $options: 'i'
+            };
         }
 
-        if(selectedCategory){
-            categoryFilter.category = selectedCategory
+        if (selectedCategory) {
+            categoryFilter.category = new mongoose.Types.ObjectId(selectedCategory);
         }
 
-        if(selectedAuthor){
-            authorFilter.author = selectedAuthor
+        if (selectedAuthor) {
+            authorFilter.author = selectedAuthor;
         }
 
-        if(selectedPriceRange === '100-500'){
-            priceFilter.price = {
-                $gte:100,
-                $lte:500
-            }
-        }else if(selectedPriceRange === '500-1000'){
-            priceFilter.price = {
-                $gt:500,
-                $lte:1000
-            }
-        }else if(selectedPriceRange === '1000-plus'){
-            priceFilter.price = {
-                $gt:1000
-            }
-        }
+        let sortOptions = { createdAt: -1 };
 
-        let sortOptions = {createdAt:-1}
-        if(sort === 'price-low'){
-            sortOptions = {price:1}
-        }else if(sort === 'price-high'){
-            sortOptions = {price:-1}
-        }else if(sort === 'name-asc'){
-            sortOptions = {productName:1}
-        }else if(sort === 'name-desc'){
-            sortOptions = {productName:-1}
+        if (sort === 'price-low') {
+            sortOptions = { effectivePrice: 1 };
+        } else if (sort === 'price-high') {
+            sortOptions = { effectivePrice: -1 };
+        } else if (sort === 'name-asc') {
+            sortOptions = { productName: 1 };
+        } else if (sort === 'name-desc') {
+            sortOptions = { productName: -1 };
         }
 
         const categoryIds = await Category.find({
-            isListed:true,
-            isDeleted:false
-        }).distinct('_id')
+            isListed: true,
+            isDeleted: false
+        }).distinct('_id');
 
-        // for filtering categories
         const categories = await Category.find({
-            isListed:true,
-            isDeleted:false
-        }).sort({createdAt:-1})
+            isListed: true,
+            isDeleted: false
+        }).sort({ createdAt: -1 });
 
-        const products = await Product.find({
-            isListed:true,
-            isDeleted:false,
-            category:{$in:categoryIds},
-            ...searchFilter,
-            ...categoryFilter,
-            ...authorFilter,
-            ...priceFilter
-        })
-            .populate('category','name')
-            .sort(sortOptions)
-            .skip(skip)
-            .limit(limit)
+        const currentDate = new Date();
 
-        const totalProducts = await Product.countDocuments({
-            isListed:true,
-            isDeleted:false,
-            category:{$in:categoryIds},
-            ...searchFilter,
-            ...categoryFilter,
-            ...authorFilter,
-            ...priceFilter
-        })
+        // Initial product filters
+        const productPipeline = [
+            {
+                $match: {
+                    isListed: true,
+                    isDeleted: false,
+                    category: { $in: categoryIds },
+                    ...searchFilter,
+                    ...categoryFilter,
+                    ...authorFilter
+                }
+            },
 
-        const authors = await Product.distinct('author',{
-            isListed:true,
-            isDeleted:false,
-            category:{$in:categoryIds}
-        })
-        authors.sort()
+            // Find the currently applicable category offer
+            {
+                $lookup: {
+                    from: 'categoryoffers',
+                    let: { productCategory: '$category' },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: {
+                                    $and: [
+                                        { $eq: ['$category', '$$productCategory'] },
+                                        { $eq: ['$isActive', true] },
+                                        { $eq: ['$isDeleted', false] },
+                                        { $lte: ['$startDate', currentDate] },
+                                        { $gte: ['$endDate', currentDate] }
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            $project: {
+                                discountPercentage: 1
+                            }
+                        },
+                        { $limit: 1 }
+                    ],
+                    as: 'categoryOffer'
+                }
+            },
 
-        const totalPages = Math.ceil(totalProducts/limit)
-        if(totalPages>0 && page>totalPages){
-            return res.redirect(`/shop?page=${totalPages}`)
+            // Extract the category offer
+            {
+                $addFields: {
+                    categoryOffer: {
+                        $arrayElemAt: ['$categoryOffer', 0]
+                    }
+                }
+            },
+
+            // Calculate the effective selling price
+            {
+                $addFields: {
+                    effectivePrice: {
+                        $cond: [
+                            { $ifNull: ['$categoryOffer.discountPercentage', false] },
+                            {
+                                $round: [
+                                    {
+                                        $multiply: [
+                                            '$price',
+                                            {
+                                                $subtract: [
+                                                    1,
+                                                    {
+                                                        $divide: [
+                                                            '$categoryOffer.discountPercentage',
+                                                            100
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    2
+                                ]
+                            },
+                            '$price'
+                        ]
+                    },
+                    discountPercentage: '$categoryOffer.discountPercentage'
+                }
+            },
+
+            // Set discountedPrice for displaying in the EJS page
+            {
+                $addFields: {
+                    discountedPrice: {
+                        $cond: [
+                            { $ifNull: ['$categoryOffer.discountPercentage', false] },
+                            '$effectivePrice',
+                            '$$REMOVE'
+                        ]
+                    }
+                }
+            }
+        ];
+
+        // Apply price filter using the effective selling price
+        if (selectedPriceRange === '100-500') {
+            productPipeline.push({
+                $match: {
+                    effectivePrice: {
+                        $gte: 100,
+                        $lte: 500
+                    }
+                }
+            });
+        } else if (selectedPriceRange === '500-1000') {
+            productPipeline.push({
+                $match: {
+                    effectivePrice: {
+                        $gt: 500,
+                        $lte: 1000
+                    }
+                }
+            });
+        } else if (selectedPriceRange === '1000-plus') {
+            productPipeline.push({
+                $match: {
+                    effectivePrice: { $gt: 1000 }
+                }
+            });
         }
 
-        return res.render('shop',{
+        // Count products after applying all filters
+        const countResult = await Product.aggregate([
+            ...productPipeline,
+            { $count: 'total' }
+        ]);
+
+        const totalProducts = countResult.length > 0
+            ? countResult[0].total
+            : 0;
+
+        // Fetch products with sorting and pagination
+        const products = await Product.aggregate([
+            ...productPipeline,
+
+            { $sort: sortOptions },
+            { $skip: skip },
+            { $limit: limit },
+
+            // Get category details for the shop page
+            {
+                $lookup: {
+                    from: 'categories',
+                    localField: 'category',
+                    foreignField: '_id',
+                    as: 'categoryDetails'
+                }
+            },
+            {
+                $unwind: '$categoryDetails'
+            },
+            {
+                $addFields: {
+                    category: '$categoryDetails'
+                }
+            },
+            {
+                $project: {
+                    categoryDetails: 0,
+                    categoryOffer: 0
+                }
+            }
+        ]);
+
+        const authors = await Product.distinct('author', {
+            isListed: true,
+            isDeleted: false,
+            category: { $in: categoryIds }
+        });
+
+        authors.sort();
+
+        const totalPages = Math.ceil(totalProducts / limit);
+
+        if (totalPages > 0 && page > totalPages) {
+            return res.redirect(`/shop?page=${totalPages}`);
+        }
+
+        return res.render('shop', {
             products,
-            currentPage:page,
+            currentPage: page,
             totalPages,
             totalProducts,
             search,
@@ -119,62 +256,87 @@ const loadShop = async(req,res)=>{
             selectedCategory,
             selectedAuthor,
             selectedPriceRange
-        })
-        
+        });
+
     } catch (error) {
         console.error('Error loading shop page:', error);
         return res.status(500).render('500');
     }
-}
+};
 
 
 
-const loadProductDetails = async(req,res)=>{
+
+
+
+const loadProductDetails = async (req, res) => {
     try {
-        const productId =req.params.id
+        const productId = req.params.id;
 
-        if(!mongoose.Types.ObjectId.isValid(productId)){
-            return res.redirect('/shop')
+        if (!mongoose.Types.ObjectId.isValid(productId)) {
+            return res.redirect('/shop');
         }
 
         const product = await Product.findOne({
-            _id:productId,
-            isListed:true,
-            isDeleted:false
+            _id: productId,
+            isListed: true,
+            isDeleted: false
         }).populate({
-            path:'category',
-            match:{
-                isListed:true,
-                isDeleted:false
+            path: 'category',
+            match: {
+                isListed: true,
+                isDeleted: false
             },
-            select:'name'
-        })
+            select: 'name'
+        });
 
-        if(!product || !product.category){
-            return res.redirect('/shop')
+        if (!product || !product.category) {
+            return res.redirect('/shop');
+        }
+
+        // Find the currently applicable category offer
+        const currentDate = new Date();
+
+        const categoryOffer = await CategoryOffer.findOne({
+            category: product.category._id,
+            isActive: true,
+            isDeleted: false,
+            startDate: { $lte: currentDate },
+            endDate: { $gte: currentDate }
+        });
+
+        // Calculate discounted price if an offer exists
+        if (categoryOffer) {
+            product.discountPercentage = categoryOffer.discountPercentage;
+
+            product.discountedPrice = Number(
+                (
+                    product.price -
+                    (product.price * categoryOffer.discountPercentage / 100)
+                ).toFixed(2)
+            );
         }
 
         const relatedProducts = await Product.find({
-            _id:{$ne:product._id},
-            category:product.category._id,
-            isListed:true,
-            isDeleted:false
+            _id: { $ne: product._id },
+            category: product.category._id,
+            isListed: true,
+            isDeleted: false
         })
-            .sort({createdAt:-1})
-            .limit(4)
+            .sort({ createdAt: -1 })
+            .limit(4);
 
-        return res.render('productDetails',{
+        return res.render('productDetails', {
             product,
             relatedProducts
-        })
-
-
+        });
 
     } catch (error) {
         console.error('Error loading product details:', error);
         return res.status(500).render('500');
     }
-}
+};
+
 
 
 

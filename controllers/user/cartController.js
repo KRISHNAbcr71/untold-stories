@@ -1,8 +1,12 @@
 const mongoose = require('mongoose')
 const Cart = require('../../models/Cart')
 const Product = require('../../models/Product')
+const CategoryOffer = require('../../models/CategoryOffer')
 const MAX_CART_QUANTITY = 5;
 const MAX_CART_PRODUCTS = 5;
+
+
+
 
 const loadCart = async(req,res)=>{
     try {
@@ -19,43 +23,82 @@ const loadCart = async(req,res)=>{
 
         let subtotal = 0
         let itemCount = 0
+        let originalSubtotal = 0
 
-        if(cart && cart.items.length>0){
+        if(cart && cart.items.length > 0){
+
+            const currentDate = new Date()
+
             for(const item of cart.items){
+
                 const product = item.product
+
                 if(!product){
-                    continue;
+                    continue
                 }
+
                 const category = product.category
-                const isAvailable = 
-                    product.isListed && 
+
+                const isAvailable =
+                    product.isListed &&
                     !product.isDeleted &&
                     category &&
                     category.isListed &&
                     !category.isDeleted &&
-                    product.quantity>0
+                    product.quantity > 0
 
                 if(!isAvailable){
                     continue
                 }
 
-                subtotal += product.price * item.quantity
+                originalSubtotal += product.price * item.quantity
+
+                const categoryOffer = await CategoryOffer.findOne({
+                    category: category._id,
+                    isActive: true,
+                    isDeleted: false,
+                    startDate: { $lte: currentDate },
+                    endDate: { $gte: currentDate }
+                })
+
+                let effectivePrice = product.price
+
+                if(categoryOffer){
+                    effectivePrice = Number(
+                        (
+                            product.price -
+                            (product.price * categoryOffer.discountPercentage / 100)
+                        ).toFixed(2)
+                    )
+
+                    product.discountPercentage = categoryOffer.discountPercentage
+                    product.discountedPrice = effectivePrice
+                }
+
+                subtotal += effectivePrice * item.quantity
                 itemCount += item.quantity
             }
         }
 
+        const totalDiscount = Number(
+            (originalSubtotal - subtotal).toFixed(2)
+        )
+
         return res.render('cart',{
             cart,
             subtotal,
-            itemCount
+            originalSubtotal,
+            itemCount,
+            totalDiscount
         })
 
-
     } catch (error) {
-        console.error('Error loading cart:', error);
-        return res.status(500).render('500');
+        console.error('Error loading cart:', error)
+        return res.status(500).render('500')
     }
 }
+
+
 
 
 
@@ -159,6 +202,8 @@ const addToCart = async (req,res)=>{
 
 
 
+
+
 const removeFromCart = async(req,res)=>{
     try {
         const productId = req.params.id
@@ -203,34 +248,71 @@ const removeFromCart = async(req,res)=>{
 
         let subtotal = 0
         let itemCount = 0
+        let originalSubtotal = 0
 
-        if(updatedCart && updatedCart.items.length>0){
+        if(updatedCart && updatedCart.items.length > 0){
+
+            const currentDate = new Date()
+
             for(const item of updatedCart.items){
+
                 const product = item.product
+
                 if(!product){
                     continue
                 }
+
                 const category = product.category
-                const isAvailable = 
-                product.isListed &&
-                !product.isDeleted &&
-                category &&
-                category.isListed &&
-                !category.isDeleted &&
-                product.quantity > 0;
+
+                const isAvailable =
+                    product.isListed &&
+                    !product.isDeleted &&
+                    category &&
+                    category.isListed &&
+                    !category.isDeleted &&
+                    product.quantity > 0
+
                 if(!isAvailable){
                     continue
                 }
-                subtotal += product.price * item.quantity;
-                itemCount += item.quantity;
+
+                originalSubtotal += product.price * item.quantity
+
+                const categoryOffer = await CategoryOffer.findOne({
+                    category: category._id,
+                    isActive: true,
+                    isDeleted: false,
+                    startDate: { $lte: currentDate },
+                    endDate: { $gte: currentDate }
+                })
+
+                let effectivePrice = product.price
+
+                if(categoryOffer){
+                    effectivePrice = Number(
+                        (
+                            product.price -
+                            (product.price * categoryOffer.discountPercentage / 100)
+                        ).toFixed(2)
+                    )
+                }
+
+                subtotal += effectivePrice * item.quantity
+                itemCount += item.quantity
             }
         }
+
+        const totalDiscount = Number(
+            (originalSubtotal - subtotal).toFixed(2)
+        )
 
         return res.status(200).json({
             success:true,
             message:'Product removed from your cart successfully',
             subtotal,
-            itemCount
+            originalSubtotal,
+            itemCount,
+            totalDiscount
         })
 
     } catch (error) {
@@ -245,6 +327,8 @@ const removeFromCart = async(req,res)=>{
 
 
 
+
+
 const updateCartQuantity = async(req,res)=>{
     try {
         const productId = req.params.id
@@ -255,10 +339,10 @@ const updateCartQuantity = async(req,res)=>{
             return res.status(400).json({
                 success: false,
                 message: 'Invalid product.'
-            });
+            })
         }
 
-        if(!Number.isInteger(quantity) || quantity<1){
+        if(!Number.isInteger(quantity) || quantity < 1){
             return res.status(400).json({
                 success:false,
                 message:'Invalid quantity'
@@ -270,7 +354,7 @@ const updateCartQuantity = async(req,res)=>{
             return res.status(400).json({
                 success: false,
                 message: `You can add a maximum of ${MAX_CART_QUANTITY} copies of this book.`
-            });
+            })
         }
 
         const product = await Product.findOne({
@@ -334,28 +418,69 @@ const updateCartQuantity = async(req,res)=>{
 
         let subtotal = 0
         let itemCount = 0
+        let originalSubtotal = 0
+        let itemTotal = 0
+
+        const currentDate = new Date()
 
         for(const item of cart.items){
-            const product = item.product
-            if(!product){
+
+            const currentProduct = item.product
+
+            if(!currentProduct){
                 continue
             }
-            const category = product.category
-            const isAvailable = 
-                product.isListed &&
-                !product.isDeleted &&
+
+            const category = currentProduct.category
+
+            const isAvailable =
+                currentProduct.isListed &&
+                !currentProduct.isDeleted &&
                 category &&
                 category.isListed &&
                 !category.isDeleted &&
-                product.quantity > 0;
+                currentProduct.quantity > 0
+
             if(!isAvailable){
                 continue
             }
-            subtotal += product.price * item.quantity;
-            itemCount += item.quantity;
+
+            originalSubtotal += currentProduct.price * item.quantity
+
+            const categoryOffer = await CategoryOffer.findOne({
+                category: category._id,
+                isActive: true,
+                isDeleted: false,
+                startDate: { $lte: currentDate },
+                endDate: { $gte: currentDate }
+            })
+
+            let effectivePrice = currentProduct.price
+
+            if(categoryOffer){
+                effectivePrice = Number(
+                    (
+                        currentProduct.price -
+                        (currentProduct.price * categoryOffer.discountPercentage / 100)
+                    ).toFixed(2)
+                )
+
+                currentProduct.discountPercentage = categoryOffer.discountPercentage
+                currentProduct.discountedPrice = effectivePrice
+            }
+
+            subtotal += effectivePrice * item.quantity
+            itemCount += item.quantity
+
+            // Calculate the updated product's item total
+            if(currentProduct._id.toString() === productId){
+                itemTotal = effectivePrice * item.quantity
+            }
         }
 
-        const itemTotal = product.price * quantity
+        const totalDiscount = Number(
+            (originalSubtotal - subtotal).toFixed(2)
+        )
 
         return res.status(200).json({
             success:true,
@@ -363,16 +488,18 @@ const updateCartQuantity = async(req,res)=>{
             quantity,
             itemTotal,
             subtotal,
-            itemCount
+            originalSubtotal,
+            itemCount,
+            totalDiscount
         })
 
-
     } catch (error) {
-        console.error('Error updating cart quantity:', error);
+        console.error('Error updating cart quantity:', error)
+
         return res.status(500).json({
             success: false,
             message: 'Something went wrong. Please try again.'
-        });
+        })
     }
 }
 
