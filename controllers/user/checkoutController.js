@@ -1,6 +1,7 @@
 const User = require('../../models/User')
 const Address = require('../../models/Address')
 const Cart = require('../../models/Cart')
+const CategoryOffer = require('../../models/CategoryOffer')
 
 
 
@@ -20,12 +21,67 @@ const loadCheckout = async (req, res) => {
 
         const cart = await Cart.findOne({
             user: userId
-        }).populate('items.product')
+        }).populate({
+            path: 'items.product',
+            populate: {
+                path: 'category',
+                select: 'name isListed isDeleted'
+            }
+        })
 
         if (!cart || cart.items.length === 0) {
             return res.redirect('/cart')
         }
 
+        // Calculate category offer prices
+        const currentDate = new Date()
+
+        let subtotal = 0
+        let originalSubtotal = 0
+        let itemCount = 0
+
+        for (const item of cart.items) {
+
+            const product = item.product
+
+            if (!product || !product.category) {
+                continue
+            }
+
+            originalSubtotal += product.price * item.quantity
+            itemCount += item.quantity
+
+            const categoryOffer = await CategoryOffer.findOne({
+                category: product.category._id,
+                isActive: true,
+                isDeleted: false,
+                startDate: { $lte: currentDate },
+                endDate: { $gte: currentDate }
+            })
+
+            let effectivePrice = product.price
+
+            if (categoryOffer) {
+
+                effectivePrice = Number(
+                    (
+                        product.price -
+                        (product.price * categoryOffer.discountPercentage / 100)
+                    ).toFixed(2)
+                )
+
+                product.discountPercentage = categoryOffer.discountPercentage
+                product.discountedPrice = effectivePrice
+            }
+
+            subtotal += effectivePrice * item.quantity
+        }
+
+        const totalDiscount = Number(
+            (originalSubtotal - subtotal).toFixed(2)
+        )
+
+        // Existing address selection logic
         let selectedAddressId = req.session.selectedCheckoutAddress
 
         let selectedAddress = addresses.find(address =>
@@ -44,7 +100,11 @@ const loadCheckout = async (req, res) => {
             user,
             addresses,
             cart,
-            selectedAddressId
+            selectedAddressId,
+            subtotal,
+            originalSubtotal,
+            totalDiscount,
+            itemCount
         })
 
     } catch (error) {
@@ -52,6 +112,7 @@ const loadCheckout = async (req, res) => {
         return res.status(500).render('500')
     }
 }
+
 
 
 

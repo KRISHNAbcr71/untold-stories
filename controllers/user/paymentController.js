@@ -5,6 +5,7 @@ const Cart = require('../../models/Cart')
 const Address = require('../../models/Address')
 const Order = require('../../models/Order')
 const Product = require('../../models/Product')
+const CategoryOffer = require('../../models/CategoryOffer')
 
 const razorpay = new Razorpay({
     key_id:process.env.RAZORPAY_KEY_ID,
@@ -58,6 +59,7 @@ const createRazorpayOrder = async (req, res) => {
             })
         }
 
+        let originalSubtotal = 0
         let subtotal = 0
         const orderItems = []
 
@@ -85,7 +87,27 @@ const createRazorpayOrder = async (req, res) => {
                 })
             }
 
-            const totalPrice = product.price * item.quantity
+            const originalPrice = product.price
+            let discountedPrice = originalPrice
+
+            const categoryOffer = await CategoryOffer.findOne({
+                category: product.category._id,
+                isActive: true,
+                isDeleted: false,
+                startDate: { $lte: new Date() },
+                endDate: { $gte: new Date() }
+            })
+
+            if (categoryOffer) {
+                discountedPrice = Number(
+                    (originalPrice - (originalPrice * categoryOffer.discountPercentage / 100)).toFixed(2)
+                )
+            }
+
+            const originalTotalPrice = originalPrice * item.quantity
+            const totalPrice = discountedPrice * item.quantity
+
+            originalSubtotal += originalTotalPrice
             subtotal += totalPrice
 
             orderItems.push({
@@ -94,13 +116,14 @@ const createRazorpayOrder = async (req, res) => {
                 author: product.author,
                 productImage: product.productImage,
                 quantity: item.quantity,
-                price: product.price,
+                originalPrice,
+                price: discountedPrice,
                 totalPrice
             })
         }
 
-        const discount = 0
-        const finalAmount = subtotal - discount
+        const discount = Number((originalSubtotal - subtotal).toFixed(2))
+        const finalAmount = subtotal
 
         if (finalAmount <= 0) {
             return res.status(400).json({
@@ -132,7 +155,7 @@ const createRazorpayOrder = async (req, res) => {
                 state: address.state,
                 pincode: address.pincode
             },
-            subtotal,
+            subtotal: originalSubtotal,
             discount,
             finalAmount,
             paymentMethod: 'Razorpay',

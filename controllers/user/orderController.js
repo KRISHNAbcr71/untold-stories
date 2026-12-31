@@ -6,6 +6,7 @@ const Cart = require('../../models/Cart')
 const Address = require('../../models/Address')
 const Product = require('../../models/Product')
 const Category = require('../../models/Category')
+const CategoryOffer = require('../../models/CategoryOffer')
 const User = require('../../models/User')
 
 
@@ -76,11 +77,33 @@ const placeOrder = async (req, res) => {
             }
 
             const orderItems = []
+            let originalSubtotal = 0
             let subtotal = 0
 
             for (const item of cart.items) {
                 const product = item.product
-                const totalPrice = product.price * item.quantity
+                const originalPrice = product.price
+                let discountedPrice = originalPrice
+
+                const categoryOffer = await CategoryOffer.findOne({
+                    category: product.category,
+                    isActive: true,
+                    isDeleted: false,
+                    startDate: { $lte: new Date() },
+                    endDate: { $gte: new Date() }
+                }).session(session)
+
+                if (categoryOffer) {
+                    discountedPrice = Number(
+                        (originalPrice - (originalPrice * categoryOffer.discountPercentage / 100)).toFixed(2)
+                    )
+                }
+
+                const originalTotalPrice = originalPrice * item.quantity
+                const totalPrice = discountedPrice * item.quantity
+
+                originalSubtotal += originalTotalPrice
+                subtotal += totalPrice
 
                 orderItems.push({
                     product: product._id,
@@ -88,11 +111,13 @@ const placeOrder = async (req, res) => {
                     author: product.author,
                     productImage: product.productImage,
                     quantity: item.quantity,
-                    price: product.price,
+                    originalPrice,
+                    price: discountedPrice,
                     totalPrice
                 })
-                subtotal += totalPrice
             }
+
+            const totalDiscount = Number((originalSubtotal - subtotal).toFixed(2))
 
             for (const item of cart.items) {
                 const stockUpdate = await Product.updateOne(
@@ -131,8 +156,8 @@ const placeOrder = async (req, res) => {
                 pincode: address.pincode
             }
 
-            const discount = 0
-            const finalAmount = subtotal - discount
+            const discount = totalDiscount
+            const finalAmount = subtotal
 
             const [order] = await Order.create(
                 [{
@@ -140,7 +165,7 @@ const placeOrder = async (req, res) => {
                     orderId: generateOrderId(),
                     orderItems,
                     shippingAddress,
-                    subtotal,
+                    subtotal: originalSubtotal,
                     discount,
                     finalAmount,
                     paymentMethod: 'COD',
@@ -378,9 +403,7 @@ const cancelOrder = async (req, res) => {
                 {
                     $set: {
                         orderStatus: 'Cancelled',
-                        cancellationReason: finalCancellationReason,
-                        subtotal: 0,
-                        finalAmount: 0
+                        cancellationReason: finalCancellationReason
                     }
                 },
                 { session }
@@ -405,6 +428,16 @@ const cancelOrder = async (req, res) => {
                     continue
                 }
 
+                order.cancelledItems.push({
+                    orderItemId: item._id,
+                    product: item.product,
+                    productName: item.productName,
+                    quantity: item.quantity,
+                    price: item.price,
+                    totalPrice: item.totalPrice,
+                    reason: finalCancellationReason
+                })
+
                 const stockUpdate = await Product.updateOne(
                     { _id: item.product },
                     {
@@ -421,6 +454,8 @@ const cancelOrder = async (req, res) => {
                     )
                 }
             }
+
+            await order.save({ session })
 
         })
 
@@ -575,15 +610,34 @@ const cancelItem = async (req, res) => {
                 )
             })
 
-            order.subtotal = activeItems.reduce(
-                (total, item) => total + item.totalPrice,
+            const originalSubtotal = activeItems.reduce(
+                (total, item) => {
+                    const originalPrice = item.originalPrice ?? item.price
+
+                    return total + (originalPrice * item.quantity)
+                },
                 0
             )
 
-            order.finalAmount = Math.max(
-                0,
-                order.subtotal - order.discount
+            const remainingDiscount = activeItems.reduce(
+                (total, item) => {
+                    const originalPrice = item.originalPrice ?? item.price
+                    const itemDiscount = (originalPrice - item.price) * item.quantity
+
+                    return total + itemDiscount
+                },
+                0
             )
+
+            order.subtotal = Number(originalSubtotal.toFixed(2))
+            order.discount = Number(remainingDiscount.toFixed(2))
+
+            order.finalAmount = Number((
+                order.subtotal -
+                order.discount +
+                order.shippingCharge +
+                order.tax
+            ).toFixed(2))
 
             const allItemsCancelled = activeItems.length === 0
 
@@ -1055,6 +1109,7 @@ const downloadInvoice = async (req, res) => {
                     cancelledItem =>
                         cancelledItem.orderItemId.toString() === item._id.toString()
                 )
+                const originalPrice = item.originalPrice ?? item.price
 
             const rowY = doc.y
 
@@ -1134,17 +1189,62 @@ const downloadInvoice = async (req, res) => {
                         align: 'center'
                     }
                 )
-
+ 
             // Unit price
-            doc.text(
-                formatAmount(item.price),
-                columns[2].x + 5,
-                currentRowY + 20,
-                {
-                    width: columns[2].width - 15,
-                    align: 'right'
-                }
-            )
+            if (originalPrice > item.price) {
+                const priceX = columns[2].x + 5
+                const priceWidth = columns[2].width - 15
+                const originalPriceText = formatAmount(originalPrice)
+
+                // Original price
+                doc.font('Helvetica')
+                    .fontSize(8)
+                    .fillColor('#a8a29e')
+                    .text(originalPriceText, priceX, currentRowY + 7, {
+                        width: priceWidth,
+                        align: 'right'
+                    })
+
+                // Strike-through line
+                const originalTextWidth = doc.widthOfString(originalPriceText)
+                const originalTextX = priceX + priceWidth - originalTextWidth
+
+                doc.moveTo(originalTextX, currentRowY + 12)
+                    .lineTo(originalTextX + originalTextWidth, currentRowY + 12)
+                    .strokeColor('#a8a29e')
+                    .stroke()
+
+                // Discounted price
+                doc.font('Helvetica-Bold')
+                    .fontSize(9)
+                    .fillColor('#1c1917')
+                    .text(formatAmount(item.price), priceX, currentRowY + 19, {
+                        width: priceWidth,
+                        align: 'right'
+                    })
+
+                // Discount percentage
+                const discountPercentage = Math.round(
+                    ((originalPrice - item.price) / originalPrice) * 100
+                )
+
+                doc.font('Helvetica-Bold')
+                    .fontSize(7)
+                    .fillColor('#059669')
+                    .text(`${discountPercentage}% OFF`, priceX, currentRowY + 34, {
+                        width: priceWidth,
+                        align: 'right'
+                    })
+            } else {
+                // Regular price when no discount is applied
+                doc.font('Helvetica')
+                    .fontSize(11)
+                    .fillColor('#1c1917')
+                    .text(formatAmount(item.price), columns[2].x + 5, currentRowY + 20, {
+                        width: columns[2].width - 15,
+                        align: 'right'
+                    })
+            }
 
             // Total price
             doc.text(
@@ -1186,11 +1286,15 @@ const downloadInvoice = async (req, res) => {
             ? 0
             : order.finalAmount
 
+        const discount = order.orderStatus === 'Cancelled'
+            ? 0
+            : order.discount
+
         doc.font('Helvetica')
             .fontSize(10)
             .text(`Subtotal: ${formatAmount(subtotal)}`)
             .text(`Shipping: ${order.shippingCharge === 0 ? 'Free' : formatAmount(order.shippingCharge)}`)
-            .text(`Discount: - ${formatAmount(order.discount)}`)
+            .text(`Discount: - ${formatAmount(discount)}`)
 
         doc.moveDown(0.5)
 

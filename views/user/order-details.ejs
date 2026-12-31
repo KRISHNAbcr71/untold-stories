@@ -277,9 +277,8 @@
                             Return Order
                         </button>
                         <% } %>
-
                     </div>
-                    <!-- Book Item Cards 2-Column Grid -->
+                    <!-- Book Item Cards - Column Grid -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <%
                         order.orderItems.forEach(item => {
@@ -298,8 +297,9 @@
                                         class="w-full h-full object-cover"
                                         src="<%= item.productImage[0] %>" />
                                 </div>
+
                                 <!-- Book Details -->
-                                <div class="flex-1 flex flex-col justify-between py-0.5">
+                                <!-- <div class="flex-1 flex flex-col justify-start py-0.5">
                                     <div>
                                         <h3 class="font-serif-title font-medium text-sm leading-snug text-stone-900 line-clamp-2">
                                             <%= item.productName %>
@@ -307,9 +307,27 @@
                                         <p class="text-xs text-stone-500 mt-1">
                                             By <%= item.author || 'Unknown Author' %>
                                         </p>
-                                        <p class="text-sm font-semibold text-stone-900 mt-1.5">
-                                            ₹<%= item.totalPrice.toLocaleString('en-IN') %>
-                                        </p>
+
+                                        <div class="mt-2">
+                                            <div class="flex items-center gap-2">
+                                                <% if (item.originalPrice > item.price) { %>
+                                                    <span class="text-sm text-stone-400 line-through">
+                                                        ₹<%= (item.originalPrice * item.quantity).toLocaleString('en-IN') %>
+                                                    </span>
+                                                <% } %>
+
+                                                <span class="text-base font-semibold text-stone-900">
+                                                    ₹<%= item.totalPrice.toLocaleString('en-IN') %>
+                                                </span>
+                                            </div>
+
+                                            <% if (item.originalPrice > item.price) { %>
+                                                <span class="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
+                                                    <%= Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100) %>% OFF
+                                                </span>
+                                            <% } %>
+                                        </div>
+
                                         <% if (cancelledItem) { %>
                                             <span class="inline-flex items-center gap-1 mt-2 px-2 py-1 rounded bg-red-50 text-red-700 text-[10px] font-bold uppercase tracking-wider">
                                                 <i class="fa-solid fa-circle-xmark"></i>
@@ -318,17 +336,11 @@
                                         <% } %>
                                         <p class="text-[11px] text-stone-500 mt-0.5">
                                             <span class="uppercase tracking-wider font-medium text-stone-400">
-                                                UNIT:
-                                            </span>
-                                            ₹<%= item.price.toLocaleString('en-IN') %>
-                                            •
-                                            <span class="uppercase tracking-wider font-medium text-stone-400">
                                                 QTY:
                                             </span>
                                             <%= item.quantity %>
                                         </p>
                                     </div>
-                                    <!-- Cancel Item (Functionality will be implemented later) -->
 
                                      <% if(canCancelItems && !cancelledItem){ %>
                                     <button
@@ -363,7 +375,103 @@
                                         </p>
                                     <%}%>
                                     
+                                </div> -->
+
+
+
+                                <div class="flex-1 flex justify-between items-start gap-4 py-0.5">
+                                    <!-- Left: Product details -->
+                                    <div class="min-w-0">
+                                        <h3 class="font-serif-title font-medium text-sm leading-snug text-stone-900 line-clamp-2">
+                                            <%= item.productName %>
+                                        </h3>
+
+                                        <p class="text-xs text-stone-500 mt-1">
+                                            By <%= item.author || 'Unknown Author' %>
+                                        </p>
+
+                                        <div class="mt-2">
+                                            <div class="flex items-center gap-2">
+                                                <% if (item.originalPrice > item.price) { %>
+                                                    <span class="text-sm text-stone-400 line-through">
+                                                        ₹<%= (item.originalPrice * item.quantity).toLocaleString('en-IN') %>
+                                                    </span>
+                                                <% } %>
+
+                                                <span class="text-base font-semibold text-stone-900">
+                                                    ₹<%= item.totalPrice.toLocaleString('en-IN') %>
+                                                </span>
+                                            </div>
+
+                                            <% if (item.originalPrice > item.price) { %>
+                                                <span class="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
+                                                    <%= Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100) %>% OFF
+                                                </span>
+                                            <% } %>
+                                        </div>
+
+                                        <p class="text-[11px] text-stone-500 mt-1">
+                                            <span class="uppercase tracking-wider font-medium text-stone-400">QTY:</span>
+                                            <%= item.quantity %>
+                                        </p>
+                                    </div>
+                                    <!-- Right: Cancellation and return actions -->
+                                    <div class="shrink-0 flex flex-col items-end justify-start gap-2 pt-0.5">
+
+                                        <% if (cancelledItem) { %>
+
+                                            <span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-red-50 text-red-700 text-[10px] font-bold uppercase tracking-wider">
+                                                <i class="fa-solid fa-circle-xmark"></i>
+                                                Cancelled
+                                            </span>
+
+                                        <% } else if (canCancelItems) { %>
+
+                                            <button
+                                                class="text-[11px] text-stone-400 hover:text-red-700 flex items-center gap-1 transition-colors"
+                                                type="button"
+                                                onclick="openCancelItemModal('<%= item._id %>')">
+                                                <i class="fa-solid fa-xmark text-[10px]"></i>
+                                                Cancel Item
+                                            </button>
+
+                                        <% } else if (order.orderStatus === 'Delivered' && item.returnStatus === 'Not Requested') { %>
+
+                                            <button
+                                                class="text-[11px] text-stone-400 hover:text-emerald-700 flex items-center gap-1 transition-colors"
+                                                type="button"
+                                                onclick="openReturnItemModal('<%= item._id %>')">
+                                                <i class="fa-solid fa-rotate-left text-[10px]"></i>
+                                                Return Item
+                                            </button>
+
+                                        <% } else if (item.returnStatus === 'Return Requested') { %>
+
+                                            <p class="text-[11px] text-emerald-700 flex items-center gap-1">
+                                                <i class="fa-solid fa-clock"></i>
+                                                Return Requested
+                                            </p>
+
+                                        <% } else if (item.returnStatus === 'Return Approved') { %>
+
+                                            <p class="text-[11px] text-emerald-700 flex items-center gap-1">
+                                                <i class="fa-solid fa-circle-check"></i>
+                                                Return Approved
+                                            </p>
+
+                                        <% } else if (item.returnStatus === 'Return Rejected') { %>
+
+                                            <p class="text-[11px] text-red-600 flex items-center gap-1">
+                                                <i class="fa-solid fa-circle-xmark"></i>
+                                                Return Rejected
+                                            </p>
+
+                                        <% } %>
+
+                                    </div>
                                 </div>
+
+
                             </article>
                         <% }) %>
                     </div>
@@ -469,7 +577,7 @@
                             <div class="flex justify-between items-center">
                                 <dt>Items Subtotal</dt>
                                 <dd class="font-medium text-stone-900">
-                                    ₹<%= order.subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 }) %>
+                                    ₹<%= (order.orderStatus === 'Cancelled' ? 0 : order.subtotal).toLocaleString('en-IN', { minimumFractionDigits: 2 }) %>
                                 </dd>
                             </div>
                             <!-- Shipping Charge -->
@@ -487,7 +595,7 @@
                             <div class="flex justify-between items-center">
                                 <dt>Discount</dt>
                                 <dd class="font-medium text-emerald-700">
-                                    - ₹<%= order.discount.toLocaleString('en-IN', { minimumFractionDigits: 2 }) %>
+                                    - ₹<%= (order.orderStatus === 'Cancelled' ? 0 : order.discount).toLocaleString('en-IN', { minimumFractionDigits: 2 }) %>
                                 </dd>
                             </div>
                         </dl>
@@ -498,7 +606,7 @@
                                     Total Amount
                                 </span>
                                 <span class="font-serif-title text-2xl font-bold text-stone-900">
-                                    ₹<%= order.finalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 }) %>
+                                    ₹<%= (order.orderStatus === 'Cancelled' ? 0 : order.finalAmount).toLocaleString('en-IN', { minimumFractionDigits: 2 }) %>
                                 </span>
                             </div>
                         </div>
@@ -609,6 +717,7 @@
                                             cancelledItem =>
                                                 cancelledItem.orderItemId.toString() === item._id.toString()
                                         )
+                                        const originalPrice = item.originalPrice ?? item.price
                                 %>
                                     <tr class="border-b border-stone-200">
                                         <td class="py-3 px-3">
@@ -636,7 +745,19 @@
                                         </td>
 
                                         <td class="py-3 px-3 text-right">
-                                            ₹<%= item.price.toFixed(2) %>
+                                            <% if (originalPrice > item.price) { %>
+                                                <div class="text-xs text-stone-400 line-through">
+                                                    ₹<%= originalPrice.toFixed(2) %>
+                                                </div>
+                                                <div class="font-semibold text-stone-900">
+                                                    ₹<%= item.price.toFixed(2) %>
+                                                </div>
+                                                <span class="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
+                                                    <%= Math.round(((originalPrice - item.price) / originalPrice) * 100) %>% OFF
+                                                </span>
+                                            <% } else { %>
+                                                ₹<%= item.price.toFixed(2) %>
+                                            <% } %>
                                         </td>
 
                                         <td class="py-3 px-3 text-right font-medium">
@@ -663,7 +784,7 @@
                             </div>
                             <div class="flex justify-between text-stone-600">
                                 <span>Discount</span>
-                                <span>- ₹<%= order.discount.toFixed(2) %></span>
+                                <span>- ₹<%= order.orderStatus === 'Cancelled' ? '0.00' : order.discount.toFixed(2) %></span>
                             </div>
                             <div class="flex justify-between border-t border-stone-300 pt-3 text-base font-bold text-stone-900">
                                 <span>Grand Total</span>

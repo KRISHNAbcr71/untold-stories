@@ -1,6 +1,7 @@
 const mongoose = require('mongoose')
 const Wishlist = require('../../models/Wishlist')
 const Product = require('../../models/Product')
+const CategoryOffer = require('../../models/CategoryOffer')
 const Cart = require('../../models/Cart')
 
 
@@ -101,6 +102,8 @@ const addToWishlist = async(req,res)=>{
 
 
 
+
+
 const loadWishlist = async(req,res)=>{
     try {
         const userId = req.session.user.id
@@ -125,15 +128,40 @@ const loadWishlist = async(req,res)=>{
                     !product.category.isDeleted
             }) : []
 
-            return res.render('wishlist',{
-                products
+        const currentDate = new Date()
+
+        for(const product of products){
+
+            const categoryOffer = await CategoryOffer.findOne({
+                category: product.category._id,
+                isActive: true,
+                isDeleted: false,
+                startDate: { $lte: currentDate },
+                endDate: { $gte: currentDate }
             })
+
+            if(categoryOffer){
+                product.discountPercentage = categoryOffer.discountPercentage
+
+                product.discountedPrice = Number(
+                    (
+                        product.price -
+                        (product.price * categoryOffer.discountPercentage / 100)
+                    ).toFixed(2)
+                )
+            }
+        }
+
+        return res.render('wishlist',{
+            products
+        })
 
     } catch (error) {
         console.error('Error loading wishlist:', error)
         return res.status(500).render('500')
     }
 }
+
 
 
 
