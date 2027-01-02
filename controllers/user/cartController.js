@@ -2,6 +2,7 @@ const mongoose = require('mongoose')
 const Cart = require('../../models/Cart')
 const Product = require('../../models/Product')
 const CategoryOffer = require('../../models/CategoryOffer')
+const ProductOffer = require('../../models/ProductOffer')
 const MAX_CART_QUANTITY = 5;
 const MAX_CART_PRODUCTS = 5;
 
@@ -53,6 +54,7 @@ const loadCart = async(req,res)=>{
 
                 originalSubtotal += product.price * item.quantity
 
+                // Find the currently applicable category offer
                 const categoryOffer = await CategoryOffer.findOne({
                     category: category._id,
                     isActive: true,
@@ -61,17 +63,41 @@ const loadCart = async(req,res)=>{
                     endDate: { $gte: currentDate }
                 })
 
+                // Find the currently applicable product offer
+                const productOffer = await ProductOffer.findOne({
+                    product: product._id,
+                    isActive: true,
+                    isDeleted: false,
+                    startDate: { $lte: currentDate },
+                    endDate: { $gte: currentDate }
+                })
+
+                // Compare both discount percentages
+                const categoryDiscount = categoryOffer
+                    ? categoryOffer.discountPercentage
+                    : 0
+
+                const productDiscount = productOffer
+                    ? productOffer.discountPercentage
+                    : 0
+
+                const highestDiscount = Math.max(
+                    categoryDiscount,
+                    productDiscount
+                )
+
+                // Apply only the highest discount
                 let effectivePrice = product.price
 
-                if(categoryOffer){
+                if (highestDiscount > 0) {
                     effectivePrice = Number(
                         (
                             product.price -
-                            (product.price * categoryOffer.discountPercentage / 100)
+                            (product.price * highestDiscount / 100)
                         ).toFixed(2)
                     )
 
-                    product.discountPercentage = categoryOffer.discountPercentage
+                    product.discountPercentage = highestDiscount
                     product.discountedPrice = effectivePrice
                 }
 
@@ -278,6 +304,7 @@ const removeFromCart = async(req,res)=>{
 
                 originalSubtotal += product.price * item.quantity
 
+                // Find the currently applicable category offer
                 const categoryOffer = await CategoryOffer.findOne({
                     category: category._id,
                     isActive: true,
@@ -286,13 +313,37 @@ const removeFromCart = async(req,res)=>{
                     endDate: { $gte: currentDate }
                 })
 
+                // Find the currently applicable product offer
+                const productOffer = await ProductOffer.findOne({
+                    product: product._id,
+                    isActive: true,
+                    isDeleted: false,
+                    startDate: { $lte: currentDate },
+                    endDate: { $gte: currentDate }
+                })
+
+                // Compare both discount percentages
+                const categoryDiscount = categoryOffer
+                    ? categoryOffer.discountPercentage
+                    : 0
+
+                const productDiscount = productOffer
+                    ? productOffer.discountPercentage
+                    : 0
+
+                const highestDiscount = Math.max(
+                    categoryDiscount,
+                    productDiscount
+                )
+
+                // Apply only the highest discount
                 let effectivePrice = product.price
 
-                if(categoryOffer){
+                if (highestDiscount > 0) {
                     effectivePrice = Number(
                         (
                             product.price -
-                            (product.price * categoryOffer.discountPercentage / 100)
+                            (product.price * highestDiscount / 100)
                         ).toFixed(2)
                     )
                 }
@@ -420,6 +471,8 @@ const updateCartQuantity = async(req,res)=>{
         let itemCount = 0
         let originalSubtotal = 0
         let itemTotal = 0
+        let updatedItemPrice = 0
+        let updatedItemDiscount = 0
 
         const currentDate = new Date()
 
@@ -447,6 +500,7 @@ const updateCartQuantity = async(req,res)=>{
 
             originalSubtotal += currentProduct.price * item.quantity
 
+            // Find the currently applicable category offer
             const categoryOffer = await CategoryOffer.findOne({
                 category: category._id,
                 isActive: true,
@@ -455,26 +509,51 @@ const updateCartQuantity = async(req,res)=>{
                 endDate: { $gte: currentDate }
             })
 
+            // Find the currently applicable product offer
+            const productOffer = await ProductOffer.findOne({
+                product: currentProduct._id,
+                isActive: true,
+                isDeleted: false,
+                startDate: { $lte: currentDate },
+                endDate: { $gte: currentDate }
+            })
+
+            // Compare both discount percentages
+            const categoryDiscount = categoryOffer
+                ? categoryOffer.discountPercentage
+                : 0
+
+            const productDiscount = productOffer
+                ? productOffer.discountPercentage
+                : 0
+
+            const highestDiscount = Math.max(
+                categoryDiscount,
+                productDiscount
+            )
+
+            // Apply only the highest discount
             let effectivePrice = currentProduct.price
 
-            if(categoryOffer){
+            if (highestDiscount > 0) {
                 effectivePrice = Number(
                     (
                         currentProduct.price -
-                        (currentProduct.price * categoryOffer.discountPercentage / 100)
+                        (currentProduct.price * highestDiscount / 100)
                     ).toFixed(2)
                 )
 
-                currentProduct.discountPercentage = categoryOffer.discountPercentage
+                currentProduct.discountPercentage = highestDiscount
                 currentProduct.discountedPrice = effectivePrice
             }
 
             subtotal += effectivePrice * item.quantity
             itemCount += item.quantity
 
-            // Calculate the updated product's item total
             if(currentProduct._id.toString() === productId){
                 itemTotal = effectivePrice * item.quantity
+                updatedItemPrice = effectivePrice
+                updatedItemDiscount = highestDiscount
             }
         }
 
@@ -490,7 +569,9 @@ const updateCartQuantity = async(req,res)=>{
             subtotal,
             originalSubtotal,
             itemCount,
-            totalDiscount
+            totalDiscount,
+            updatedItemPrice,
+            updatedItemDiscount,
         })
 
     } catch (error) {

@@ -7,6 +7,7 @@ const Address = require('../../models/Address')
 const Product = require('../../models/Product')
 const Category = require('../../models/Category')
 const CategoryOffer = require('../../models/CategoryOffer')
+const ProductOffer = require('../../models/ProductOffer')
 const User = require('../../models/User')
 
 
@@ -84,18 +85,37 @@ const placeOrder = async (req, res) => {
                 const product = item.product
                 const originalPrice = product.price
                 let discountedPrice = originalPrice
+                const currentDate = new Date()
 
                 const categoryOffer = await CategoryOffer.findOne({
                     category: product.category,
                     isActive: true,
                     isDeleted: false,
-                    startDate: { $lte: new Date() },
-                    endDate: { $gte: new Date() }
+                    startDate: { $lte: currentDate },
+                    endDate: { $gte: currentDate }
                 }).session(session)
 
-                if (categoryOffer) {
+                const productOffer = await ProductOffer.findOne({
+                    product: product._id,
+                    isActive: true,
+                    isDeleted: false,
+                    startDate: { $lte: currentDate },
+                    endDate: { $gte: currentDate }
+                }).session(session)
+
+                const categoryDiscount = categoryOffer
+                    ? categoryOffer.discountPercentage
+                    : 0
+
+                const productDiscount = productOffer
+                    ? productOffer.discountPercentage
+                    : 0
+
+                const highestDiscount = Math.max(categoryDiscount, productDiscount)
+
+                if (highestDiscount > 0) {
                     discountedPrice = Number(
-                        (originalPrice - (originalPrice * categoryOffer.discountPercentage / 100)).toFixed(2)
+                        (originalPrice - (originalPrice * highestDiscount / 100)).toFixed(2)
                     )
                 }
 
@@ -113,6 +133,7 @@ const placeOrder = async (req, res) => {
                     quantity: item.quantity,
                     originalPrice,
                     price: discountedPrice,
+                    discountPercentage: highestDiscount,
                     totalPrice
                 })
             }
@@ -1042,7 +1063,6 @@ const downloadInvoice = async (req, res) => {
 
 
         // Ordered Products - Invoice Table
-
         doc.moveDown()
 
         doc.font('Helvetica-Bold')
@@ -1224,14 +1244,10 @@ const downloadInvoice = async (req, res) => {
                     })
 
                 // Discount percentage
-                const discountPercentage = Math.round(
-                    ((originalPrice - item.price) / originalPrice) * 100
-                )
-
                 doc.font('Helvetica-Bold')
                     .fontSize(7)
                     .fillColor('#059669')
-                    .text(`${discountPercentage}% OFF`, priceX, currentRowY + 34, {
+                    .text(`${item.discountPercentage}% OFF`, priceX, currentRowY + 34, {
                         width: priceWidth,
                         align: 'right'
                     })

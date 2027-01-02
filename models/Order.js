@@ -36,6 +36,12 @@ const orderItemSchema = new mongoose.Schema({
         required: true,
         min: 0
     },
+    discountPercentage: {
+        type: Number,
+        default: 0,
+        min: 0,
+        max: 100
+    },
     totalPrice: {
         type: Number,
         required: true,

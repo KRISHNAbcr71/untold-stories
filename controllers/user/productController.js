@@ -1,6 +1,7 @@
 const Product = require('../../models/Product');
 const Category = require('../../models/Category');
 const CategoryOffer = require('../../models/CategoryOffer')
+const ProductOffer = require('../../models/ProductOffer')
 const mongoose = require('mongoose')
 
 
@@ -73,17 +74,17 @@ const loadShop = async (req, res) => {
                 }
             },
 
-            // Find the currently applicable category offer
+            // Find applicable Category Offer
             {
                 $lookup: {
                     from: 'categoryoffers',
-                    let: { productCategory: '$category' },
+                    let: { categoryId: '$category' },
                     pipeline: [
                         {
                             $match: {
                                 $expr: {
                                     $and: [
-                                        { $eq: ['$category', '$$productCategory'] },
+                                        { $eq: ['$category', '$$categoryId'] },
                                         { $eq: ['$isActive', true] },
                                         { $eq: ['$isDeleted', false] },
                                         { $lte: ['$startDate', currentDate] },
@@ -99,59 +100,90 @@ const loadShop = async (req, res) => {
                         },
                         { $limit: 1 }
                     ],
-                    as: 'categoryOffer'
+                    as: 'categoryOffers'
                 }
             },
-
-            // Extract the category offer
             {
                 $addFields: {
                     categoryOffer: {
-                        $arrayElemAt: ['$categoryOffer', 0]
+                        $arrayElemAt: ['$categoryOffers', 0]
                     }
                 }
             },
 
-            // Calculate the effective selling price
+            // Find applicable Product Offer
+            {
+                $lookup: {
+                    from: 'productoffers',
+                    let: { productId: '$_id' },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: {
+                                    $and: [
+                                        { $eq: ['$product', '$$productId'] },
+                                        { $eq: ['$isActive', true] },
+                                        { $eq: ['$isDeleted', false] },
+                                        { $lte: ['$startDate', currentDate] },
+                                        { $gte: ['$endDate', currentDate] }
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            $project: {
+                                discountPercentage: 1
+                            }
+                        },
+                        { $limit: 1 }
+                    ],
+                    as: 'productOffers'
+                }
+            },
             {
                 $addFields: {
-                    effectivePrice: {
-                        $cond: [
-                            { $ifNull: ['$categoryOffer.discountPercentage', false] },
-                            {
-                                $round: [
-                                    {
-                                        $multiply: [
-                                            '$price',
-                                            {
-                                                $subtract: [
-                                                    1,
-                                                    {
-                                                        $divide: [
-                                                            '$categoryOffer.discountPercentage',
-                                                            100
-                                                        ]
-                                                    }
-                                                ]
-                                            }
-                                        ]
-                                    },
-                                    2
-                                ]
-                            },
-                            '$price'
-                        ]
-                    },
-                    discountPercentage: '$categoryOffer.discountPercentage'
+                    productOffer: {
+                        $arrayElemAt: ['$productOffers', 0]
+                    }
                 }
             },
 
-            // Set discountedPrice for displaying in the EJS page
+            // Choose the higher discount without stacking
+            {
+                $addFields: {
+                    discountPercentage: {
+                        $max: [
+                            { $ifNull: ['$categoryOffer.discountPercentage', 0] },
+                            { $ifNull: ['$productOffer.discountPercentage', 0] }
+                        ]
+                    }
+                }
+            },
+            {
+                $addFields: {
+                    effectivePrice: {
+                        $round: [
+                            {
+                                $multiply: [
+                                    '$price',
+                                    {
+                                        $subtract: [
+                                            1,
+                                            { $divide: ['$discountPercentage', 100] }
+                                        ]
+                                    }
+                                ]
+                            },
+                            2
+                        ]
+                    }
+                }
+            },
             {
                 $addFields: {
                     discountedPrice: {
                         $cond: [
-                            { $ifNull: ['$categoryOffer.discountPercentage', false] },
+                            { $gt: ['$discountPercentage', 0] },
                             '$effectivePrice',
                             '$$REMOVE'
                         ]
@@ -225,7 +257,10 @@ const loadShop = async (req, res) => {
             {
                 $project: {
                     categoryDetails: 0,
-                    categoryOffer: 0
+                    categoryOffer: 0,
+                    productOffer: 0,
+                    categoryOffers: 0,
+                    productOffers: 0
                 }
             }
         ]);
@@ -266,9 +301,6 @@ const loadShop = async (req, res) => {
 
 
 
-
-
-
 const loadProductDetails = async (req, res) => {
     try {
         const productId = req.params.id;
@@ -305,14 +337,37 @@ const loadProductDetails = async (req, res) => {
             endDate: { $gte: currentDate }
         });
 
-        // Calculate discounted price if an offer exists
-        if (categoryOffer) {
-            product.discountPercentage = categoryOffer.discountPercentage;
+        // Find the currently applicable product offer
+        const productOffer = await ProductOffer.findOne({
+            product: product._id,
+            isActive: true,
+            isDeleted: false,
+            startDate: { $lte: currentDate },
+            endDate: { $gte: currentDate }
+        });
+
+        // Compare both offers and select the higher discount
+        const categoryDiscount = categoryOffer
+            ? categoryOffer.discountPercentage
+            : 0;
+
+        const productDiscount = productOffer
+            ? productOffer.discountPercentage
+            : 0;
+
+        const highestDiscount = Math.max(
+            categoryDiscount,
+            productDiscount
+        );
+
+        // Calculate the discounted price
+        if (highestDiscount > 0) {
+            product.discountPercentage = highestDiscount;
 
             product.discountedPrice = Number(
                 (
                     product.price -
-                    (product.price * categoryOffer.discountPercentage / 100)
+                    (product.price * highestDiscount / 100)
                 ).toFixed(2)
             );
         }

@@ -2,6 +2,7 @@ const User = require('../../models/User')
 const Address = require('../../models/Address')
 const Cart = require('../../models/Cart')
 const CategoryOffer = require('../../models/CategoryOffer')
+const ProductOffer = require('../../models/ProductOffer')
 
 
 
@@ -33,7 +34,7 @@ const loadCheckout = async (req, res) => {
             return res.redirect('/cart')
         }
 
-        // Calculate category offer prices
+        // Calculate Product Offer and Category Offer prices
         const currentDate = new Date()
 
         let subtotal = 0
@@ -51,6 +52,7 @@ const loadCheckout = async (req, res) => {
             originalSubtotal += product.price * item.quantity
             itemCount += item.quantity
 
+            // Find applicable Category Offer
             const categoryOffer = await CategoryOffer.findOne({
                 category: product.category._id,
                 isActive: true,
@@ -59,18 +61,41 @@ const loadCheckout = async (req, res) => {
                 endDate: { $gte: currentDate }
             })
 
+            // Find applicable Product Offer
+            const productOffer = await ProductOffer.findOne({
+                product: product._id,
+                isActive: true,
+                isDeleted: false,
+                startDate: { $lte: currentDate },
+                endDate: { $gte: currentDate }
+            })
+
+            const categoryDiscount = categoryOffer
+                ? categoryOffer.discountPercentage
+                : 0
+
+            const productDiscount = productOffer
+                ? productOffer.discountPercentage
+                : 0
+
+            // Apply only the higher discount
+            const highestDiscount = Math.max(
+                categoryDiscount,
+                productDiscount
+            )
+
             let effectivePrice = product.price
 
-            if (categoryOffer) {
+            if (highestDiscount > 0) {
 
                 effectivePrice = Number(
                     (
                         product.price -
-                        (product.price * categoryOffer.discountPercentage / 100)
+                        (product.price * highestDiscount / 100)
                     ).toFixed(2)
                 )
 
-                product.discountPercentage = categoryOffer.discountPercentage
+                product.discountPercentage = highestDiscount
                 product.discountedPrice = effectivePrice
             }
 

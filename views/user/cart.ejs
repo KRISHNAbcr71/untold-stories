@@ -177,23 +177,32 @@
                                     <!-- Price Column -->
                                     <div class="col-span-6 sm:col-span-2 text-left sm:text-right pt-2 sm:pt-0">
                                         <% if (product.discountedPrice !== undefined) { %>
-                                            <div class="text-lg font-bold text-[#1C1917] tracking-tight">
+                                            <div class="cart-item-price text-lg font-bold text-[#1C1917] tracking-tight">
                                                 ₹<%= product.discountedPrice.toLocaleString('en-IN') %>
                                             </div>
+
                                             <div class="text-xs text-[#A8A29E] line-through">
                                                 ₹<%= product.price.toLocaleString('en-IN') %>
                                             </div>
-                                            <div class="text-xs font-semibold text-green-700 mt-1">
+
+                                            <div class="cart-item-discount text-xs font-semibold text-green-700 mt-1">
                                                 <%= product.discountPercentage %>% OFF
                                             </div>
+
                                             <p class="cart-item-total text-[11px] text-[#78716C] mt-1">
                                                 Item total:
                                                 ₹<%= (product.discountedPrice * item.quantity).toLocaleString('en-IN') %>
                                             </p>
+
                                         <% } else { %>
-                                            <div class="text-lg font-bold text-[#1C1917] tracking-tight">
+                                            <div class="cart-item-price text-lg font-bold text-[#1C1917] tracking-tight">
                                                 ₹<%= product.price.toLocaleString('en-IN') %>
                                             </div>
+
+                                            <div class="cart-item-discount hidden text-xs font-semibold text-green-700 mt-1">
+                                                0% OFF
+                                            </div>
+
                                             <p class="cart-item-total text-[11px] text-[#78716C] mt-1">
                                                 Item total:
                                                 ₹<%= (product.price * item.quantity).toLocaleString('en-IN') %>
@@ -527,9 +536,23 @@
                 return
             }
             quantityElement.textContent = result.quantity
+            quantityElement.textContent = result.quantity
+
+            const priceElement = cartItem.querySelector('.cart-item-price')
+            const discountElement = cartItem.querySelector('.cart-item-discount')
+
+            priceElement.textContent = `₹${result.updatedItemPrice.toLocaleString('en-IN')}`
+
+            if (result.updatedItemDiscount > 0) {
+                discountElement.textContent = `${result.updatedItemDiscount}% OFF`
+                discountElement.classList.remove('hidden')
+            } else {
+                discountElement.classList.add('hidden')
+            }
 
             const itemTotalElement = cartItem.querySelector('.cart-item-total')
             itemTotalElement.textContent = `Item total: ₹${result.itemTotal.toLocaleString('en-IN')}`
+
             document.getElementById('cartSubtotal').textContent = `₹${result.originalSubtotal.toLocaleString('en-IN')}`;
             document.getElementById('cartItemCount').textContent = `Subtotal (${result.itemCount} Items)`;
             document.getElementById('cartTotal').textContent = `₹${result.subtotal.toLocaleString('en-IN')}`;

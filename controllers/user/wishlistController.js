@@ -2,6 +2,7 @@ const mongoose = require('mongoose')
 const Wishlist = require('../../models/Wishlist')
 const Product = require('../../models/Product')
 const CategoryOffer = require('../../models/CategoryOffer')
+const ProductOffer = require('../../models/ProductOffer')
 const Cart = require('../../models/Cart')
 
 
@@ -130,8 +131,9 @@ const loadWishlist = async(req,res)=>{
 
         const currentDate = new Date()
 
-        for(const product of products){
+        for (const product of products) {
 
+            // Find the currently applicable category offer
             const categoryOffer = await CategoryOffer.findOne({
                 category: product.category._id,
                 isActive: true,
@@ -140,13 +142,37 @@ const loadWishlist = async(req,res)=>{
                 endDate: { $gte: currentDate }
             })
 
-            if(categoryOffer){
-                product.discountPercentage = categoryOffer.discountPercentage
+            // Find the currently applicable product offer
+            const productOffer = await ProductOffer.findOne({
+                product: product._id,
+                isActive: true,
+                isDeleted: false,
+                startDate: { $lte: currentDate },
+                endDate: { $gte: currentDate }
+            })
+
+            // Compare both discount percentages
+            const categoryDiscount = categoryOffer
+                ? categoryOffer.discountPercentage
+                : 0
+
+            const productDiscount = productOffer
+                ? productOffer.discountPercentage
+                : 0
+
+            const highestDiscount = Math.max(
+                categoryDiscount,
+                productDiscount
+            )
+
+            // Apply only the highest discount
+            if (highestDiscount > 0) {
+                product.discountPercentage = highestDiscount
 
                 product.discountedPrice = Number(
                     (
                         product.price -
-                        (product.price * categoryOffer.discountPercentage / 100)
+                        (product.price * highestDiscount / 100)
                     ).toFixed(2)
                 )
             }
