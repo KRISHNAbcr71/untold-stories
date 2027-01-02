@@ -131,12 +131,23 @@
     class="bg-background text-on-background min-h-screen flex flex-col font-body-md text-body-md antialiased selection:bg-secondary-fixed selection:text-on-secondary-fixed">
     <!-- Admin Top Navigation Bar -->
     <%- include('../partials/admin/header')%>
-    <!-- Main Content -->
+
+    <!-- Breadcrumb -->
     <div class="w-full max-w-[1380px] mx-auto px-margin-mobile md:px-margin pt-space-lg">
-        <nav aria-label="Breadcrumb" class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
-            <a class="hover:text-primary transition-colors duration-150" href="#">Products</a><span
-                aria-hidden="true">/</span><span aria-current="page" class="text-primary">Offers</span></nav>
+        <nav aria-label="Breadcrumb"
+            class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
+            <a class="hover:text-primary transition-colors duration-150"
+                href="/admin/products">
+                Products
+            </a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" class="text-primary">
+                Offers
+            </span>
+        </nav>
     </div>
+
+    <!-- Main Content -->
     <main
         class="flex-1 w-full max-w-[1380px] mx-auto px-margin-mobile md:px-margin py-space-xl flex flex-col gap-space-xl bg-surface-container-lowest border border-outline-variant rounded-xl p-space-lg my-space-lg">
         <!-- Page Header & Top Action -->
@@ -163,7 +174,7 @@
                 class="bg-surface-container-low border border-outline-variant rounded-lg p-space-lg flex items-center justify-between">
                 <div>
                     <p class="font-label-sm text-label-sm text-on-surface-variant uppercase">Total Product Offers</p>
-                    <p class="font-headline-lg text-headline-lg text-primary mt-space-sm">12</p>
+                    <p class="font-headline-lg text-headline-lg text-primary mt-space-sm"><%= totalProductOffers %></p>
                 </div>
                 <div
                     class="w-11 h-11 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center text-secondary">
@@ -174,7 +185,7 @@
                 class="bg-surface-container-low border border-outline-variant rounded-lg p-space-lg flex items-center justify-between">
                 <div>
                     <p class="font-label-sm text-label-sm text-on-surface-variant uppercase">Active Offers</p>
-                    <p class="font-headline-lg text-headline-lg text-primary mt-space-sm">6</p>
+                    <p class="font-headline-lg text-headline-lg text-primary mt-space-sm"><%= activeProductOffers %></p>
                 </div>
                 <div
                     class="w-11 h-11 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center text-secondary">
@@ -186,7 +197,7 @@
                 <div>
                     <p class="font-label-sm text-label-sm text-on-surface-variant uppercase">Scheduled &amp; Inactive
                     </p>
-                    <p class="font-headline-lg text-headline-lg text-primary mt-space-sm">6</p>
+                    <p class="font-headline-lg text-headline-lg text-primary mt-space-sm"><%= scheduledInactiveOffers %></p>
                 </div>
                 <div
                     class="w-11 h-11 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center text-on-surface-variant">
@@ -194,22 +205,30 @@
                 </div>
             </div>
         </section>
+        
         <!-- Search & Filter Bar -->
         <section
             class="bg-surface-container-low border border-outline-variant rounded-lg p-space-md flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-space-md">
-            <div class="relative flex-1 max-w-md">
+            <form action="/admin/product-offers" method="GET"
+                class="relative flex-1 max-w-md">
                 <span
                     class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
                 <input
                     class="w-full bg-surface border border-outline-variant rounded-lg pl-9 pr-9 py-2 font-body-sm text-body-sm text-primary placeholder:text-on-surface-variant focus:border-secondary focus:outline-none focus:ring-0"
-                    id="offerSearchInput" placeholder="Search by offer name or product..." type="text" />
+                    id="offerSearchInput"
+                    name="search"
+                    placeholder="Search by offer name or product..."
+                    type="text"
+                    value="<%= search %>" />
                 <button aria-label="Clear search"
-                    class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary p-0.5 rounded"
+                    class="<%= search ? '' : 'hidden' %> absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary p-0.5 rounded"
                     id="clearSearchBtn" type="button">
                     <span class="material-symbols-outlined text-[16px]">close</span>
                 </button>
-            </div>
+            </form>
         </section>
+
+
         <!-- product Offers Table -->
         <section class="bg-surface-container-low border border-outline-variant rounded-lg overflow-hidden">
             <div class="overflow-x-auto">
@@ -305,8 +324,8 @@
                                             data-name="<%= offer.name %>"
                                             data-product="<%= offer.product ? offer.product._id : '' %>"
                                             data-discount="<%= offer.discountPercentage %>"
-                                            data-start-date="<%= offer.startDate.toISOString().split('T')[0] %>"
-                                            data-end-date="<%= offer.endDate.toISOString().split('T')[0] %>">
+                                            data-start-date="<%= `${offer.startDate.getFullYear()}-${String(offer.startDate.getMonth() + 1).padStart(2, '0')}-${String(offer.startDate.getDate()).padStart(2, '0')}` %>"
+                                            data-end-date="<%= `${offer.endDate.getFullYear()}-${String(offer.endDate.getMonth() + 1).padStart(2, '0')}-${String(offer.endDate.getDate()).padStart(2, '0')}` %>">
 
                                             <span class="material-symbols-outlined text-[15px]">edit</span>
                                             <span>Edit</span>
@@ -336,26 +355,51 @@
                     </tbody>
                 </table>
             </div>
+            
+            
             <!-- Pagination Controls -->
-            <div
-                class="bg-surface-container-low border-t border-outline-variant px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <p class="font-body-sm text-body-sm text-on-surface-variant" id="paginationSummary">Showing 1 to 6 of 12
-                    offers</p>
-                <nav aria-label="Pagination" class="inline-flex items-center gap-1">
-                    <button
-                        class="px-3 py-1.5 rounded-lg border border-outline-variant bg-surface text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors duration-150 font-label-sm text-label-sm cursor-pointer"
-                        type="button">Prev</button>
-                    <button aria-current="page"
-                        class="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary font-label-sm text-label-sm cursor-pointer"
-                        type="button">1</button>
-                    <button
-                        class="px-3 py-1.5 rounded-lg border border-outline-variant bg-surface text-primary hover:bg-surface-container transition-colors duration-150 font-label-sm text-label-sm cursor-pointer"
-                        type="button">2</button>
-                    <button
-                        class="px-3 py-1.5 rounded-lg border border-outline-variant bg-surface text-primary hover:bg-surface-container transition-colors duration-150 font-label-sm text-label-sm cursor-pointer"
-                        type="button">Next</button>
+            <div class="bg-[#f8f4ec] border-t border-[#e6dfd5] px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-4"
+                data-purpose="table-pagination">
+                <div class="text-sm text-[#6b635b]">
+                    Showing <%= startIndex %> to <%= endIndex %> of <%= resultCount %> offers
+                </div>
+                <nav aria-label="Pagination" class="inline-flex items-center gap-1.5">
+                    <!-- Previous Button -->
+                    <% if (currentPage > 1) { %>
+                        <a href="/admin/product-offers?page=<%= currentPage - 1 %>&search=<%= encodeURIComponent(search) %>"
+                            class="px-3 py-1.5 text-sm border border-[#dcd3c6] rounded-md hover:bg-[#eee7dc]">
+                            Prev
+                        </a>
+                    <% } else { %>
+                        <span class="px-3 py-1.5 text-sm border border-[#dcd3c6] rounded-md text-gray-400 cursor-not-allowed">
+                            Prev
+                        </span>
+                    <% } %>
+                    <!-- Page Numbers -->
+                    <% for (let i = 1; i <= totalPages; i++) { %>
+                        <a href="/admin/product-offers?page=<%= i %>&search=<%= encodeURIComponent(search) %>"
+                            class="px-3 py-1.5 text-sm border rounded-md
+                            <%= currentPage === i
+                                ? 'bg-[#8c4a27] text-white border-[#8c4a27]'
+                                : 'border-[#dcd3c6] hover:bg-[#eee7dc]' %>"
+                            <%= currentPage === i ? 'aria-current="page"' : '' %>>
+                            <%= i %>
+                        </a>
+                    <% } %>
+                    <!-- Next Button -->
+                    <% if (currentPage < totalPages) { %>
+                        <a href="/admin/product-offers?page=<%= currentPage + 1 %>&search=<%= encodeURIComponent(search) %>"
+                            class="px-3 py-1.5 text-sm border border-[#dcd3c6] rounded-md hover:bg-[#eee7dc]">
+                            Next
+                        </a>
+                    <% } else { %>
+                        <span class="px-3 py-1.5 text-sm border border-[#dcd3c6] rounded-md text-gray-400 cursor-not-allowed">
+                            Next
+                        </span>
+                    <% } %>
                 </nav>
             </div>
+
         </section>
     </main>
 
@@ -478,40 +522,17 @@
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        (function () {
-            const searchInput = document.getElementById('offerSearchInput');
-            const clearBtn = document.getElementById('clearSearchBtn');
-            const statusFilter = null;
-            const rows = Array.from(document.querySelectorAll('.offer-row'));
 
-            function filterOffers() {
-                const query = searchInput.value.trim().toLowerCase();
-                const status = statusFilter ? statusFilter.value : 'all';
+        // Search
+        const searchInput = document.getElementById('offerSearchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        const searchForm = searchInput.closest('form');
 
-                clearBtn.classList.toggle('hidden', query.length === 0);
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            searchForm.submit();
+        });
 
-                rows.forEach((row) => {
-                    const name = row.dataset.name.toLowerCase();
-                    const product = row.dataset.product.toLowerCase();
-                    const rowStatus = row.dataset.status;
-
-                    const matchesQuery = !query || name.includes(query) || product.includes(query);
-                    const matchesStatus = status === 'all' || rowStatus === status;
-
-                    row.style.display = matchesQuery && matchesStatus ? '' : 'none';
-                });
-            }
-
-            searchInput.addEventListener('input', filterOffers);
-            if (statusFilter) {
-                statusFilter.addEventListener('change', filterOffers);
-            }
-            clearBtn.addEventListener('click', () => {
-                searchInput.value = '';
-                filterOffers();
-                searchInput.focus();
-            });
-        })();
 
 
 

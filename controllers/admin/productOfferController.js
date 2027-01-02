@@ -22,8 +22,6 @@ const parseDateInput = (dateString, isEndDate = false) => {
 
     if (isEndDate) {
         date.setHours(23, 59, 59, 999);
-    } else {
-        date.setHours(0, 0, 0, 0);
     }
 
     return date;
@@ -31,13 +29,13 @@ const parseDateInput = (dateString, isEndDate = false) => {
 
 const getTodayDateString = () => {
     const today = new Date();
-
     const year = today.getFullYear();
     const month = String(today.getMonth() + 1).padStart(2, '0');
     const day = String(today.getDate()).padStart(2, '0');
 
     return `${year}-${month}-${day}`;
 };
+
 
 
 const loadProductOffers = async (req, res) => {
@@ -47,16 +45,74 @@ const loadProductOffers = async (req, res) => {
             isListed: true
         }).select('productName');
 
-        const productOffers = await ProductOffer.find({
-            isDeleted: false
-        })
-            .populate('product', 'productName')
-            .sort({ createdAt: -1 });
+        const search = req.query.search || '';
+        const currentPage = Math.max(1, parseInt(req.query.page) || 1);
+        const limit = 3;
 
-        res.render('product-offer', {
+        let offerQuery = {
+            isDeleted: false
+        };
+
+        if (search.trim()) {
+            const searchRegex = new RegExp(
+                search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+                'i'
+            );
+
+            const matchingProducts = await Product.find({
+                productName: searchRegex
+            }).select('_id');
+
+            const productIds = matchingProducts.map(product => product._id);
+
+            offerQuery.$or = [
+                { name: searchRegex },
+                { product: { $in: productIds } }
+            ];
+        }
+
+        const totalOffers = await ProductOffer.countDocuments(offerQuery);
+
+        const totalPages = Math.ceil(totalOffers / limit);
+        const page = Math.min(currentPage, Math.max(totalPages, 1));
+        const skip = (page - 1) * limit;
+
+        const productOffers = await ProductOffer.find(offerQuery)
+            .populate('product', 'productName')
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit);
+
+        const startIndex = totalOffers === 0 ? 0 : skip + 1;
+        const endIndex = Math.min(skip + productOffers.length, totalOffers);
+
+        const allProductOffers = await ProductOffer.find({
+            isDeleted: false
+        }).select('isActive startDate endDate');
+
+        const currentDate = new Date();
+        const totalProductOffers = allProductOffers.length;
+        const activeProductOffers = allProductOffers.filter(offer =>
+            offer.isActive &&
+            offer.startDate <= currentDate &&
+            offer.endDate >= currentDate
+        ).length;
+
+        const scheduledInactiveOffers = totalProductOffers - activeProductOffers;
+
+        return res.render('product-offer', {
             title: 'Product Offers',
             products,
-            productOffers
+            productOffers,
+            search,
+            currentPage: page,
+            totalPages,
+            resultCount: totalOffers,
+            startIndex,
+            endIndex,
+            totalProductOffers,
+            activeProductOffers,
+            scheduledInactiveOffers
         });
 
     } catch (error) {
@@ -64,6 +120,7 @@ const loadProductOffers = async (req, res) => {
         res.redirect('/admin/products');
     }
 };
+
 
 
 const createProductOffer = async (req, res) => {

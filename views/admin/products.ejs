@@ -309,7 +309,23 @@
 
                         <td class="py-4 px-6"><%= product.author %></td>
 
-                        <td class="py-4 px-6"><%= product.price %></td>
+                        <td class="py-4 px-6">
+                          <% if (product.activeProductOffer) { %>
+                              <div class="flex flex-col gap-1">
+                                  <span class="line-through text-gray-400 text-sm">
+                                      ₹<%= product.price %>
+                                  </span>
+                                  <span class="font-semibold text-green-700">
+                                      ₹<%= (product.price - (product.price * product.activeProductOffer.discountPercentage / 100)).toFixed(2) %>
+                                  </span>
+                                  <span class="text-xs text-green-700">
+                                      <%= product.activeProductOffer.discountPercentage %>% OFF
+                                  </span>
+                              </div>
+                          <% } else { %>
+                              ₹<%= product.price %>
+                          <% } %>
+                      </td>
 
                         <td class="py-4 px-6"><%= product.quantity %></td>
 
