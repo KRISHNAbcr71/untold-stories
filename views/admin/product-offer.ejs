@@ -313,7 +313,8 @@
                                         </button>
 
                                         <button type="button"
-                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface text-error hover:bg-error-container transition-colors duration-150 font-label-sm text-label-sm cursor-pointer">
+                                            class="delete-offer-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface text-error hover:bg-error-container transition-colors duration-150 font-label-sm text-label-sm cursor-pointer"
+                                            data-id="<%= offer._id %>">
                                             <span class="material-symbols-outlined text-[15px]">delete</span>
                                             <span>Delete</span>
                                         </button>
@@ -357,15 +358,7 @@
             </div>
         </section>
     </main>
-    <!-- Minimalist Admin Footer -->
-    <footer class="w-full bg-surface-container-low mt-auto">
-        <div
-            class="max-w-[1380px] mx-auto px-margin-mobile md:px-margin py-space-lg flex flex-col sm:flex-row items-center justify-between gap-2">
-            <p class="font-body-sm text-body-sm text-on-surface-variant">© 2026 The Untold Stories · Admin Panel</p>
-            <p class="font-label-sm text-label-sm text-on-surface-variant">Rare Editions Provenance &amp; Ledger
-                Protocol</p>
-        </div>
-    </footer>
+
 
 
     <!-- Add Product Offer Modal -->
@@ -527,10 +520,8 @@
         const addOfferBtn = document.getElementById('addOfferBtn');
         const offerModal = document.getElementById('add-offer-modal');
         const closeOfferModal = document.getElementById('close-offer-modal');
-
         const addOfferForm = document.getElementById('add-offer-form');
         const editOfferId = document.getElementById('edit-offer-id');
-
         const offerNameInput = document.getElementById('offer-name');
         const offerProductInput = document.getElementById('offer-product');
         const discountInput = document.getElementById('discount-percentage');
@@ -541,37 +532,14 @@
         addOfferBtn.addEventListener('click', () => {
             addOfferForm.reset();
             editOfferId.value = '';
-
             offerProductInput.disabled = false;
             document.getElementById('product-edit-message').classList.add('hidden');
-
             document.getElementById('offer-modal-title').textContent = 'Add Product Offer';
             document.getElementById('save-offer-btn').textContent = 'Save Offer';
 
             offerModal.classList.remove('hidden');
             offerModal.classList.add('flex');
             
-        });
-
-        // Open modal for editing an offer
-        document.querySelectorAll('.edit-offer-btn').forEach(button => {
-            button.addEventListener('click', () => {
-                editOfferId.value = button.dataset.id;
-                offerNameInput.value = button.dataset.name;
-                offerProductInput.value = button.dataset.product;
-                discountInput.value = button.dataset.discount;
-                startDateInput.value = button.dataset.startDate;
-                endDateInput.value = button.dataset.endDate;
-
-                offerProductInput.disabled = true;
-                document.getElementById('product-edit-message').classList.remove('hidden');
-
-                document.getElementById('offer-modal-title').textContent = 'Edit Product Offer';
-                document.getElementById('save-offer-btn').textContent = 'Save Changes';
-
-                offerModal.classList.remove('hidden');
-                offerModal.classList.add('flex');
-            });
         });
 
         // Close modal
@@ -583,7 +551,7 @@
 
 
 
-        // Add Product Offer form validation and submission
+        // Add Product Offer - form validation and submission
         addOfferForm.addEventListener('submit', async (event) => {
             event.preventDefault();
 
@@ -599,7 +567,6 @@
             const selectedStartDate = new Date(startDate + 'T00:00:00');
             const selectedEndDate = new Date(endDate + 'T00:00:00');
 
-            // Validate offer name
             if (!offerName) {
                 Swal.fire({
                     icon: 'warning',
@@ -609,7 +576,6 @@
                 return;
             }
 
-            // Validate product
             if (!product) {
                 Swal.fire({
                     icon: 'warning',
@@ -619,7 +585,6 @@
                 return;
             }
 
-            // Validate discount
             if (
                 !Number.isFinite(discount) ||
                 discount < 1 ||
@@ -633,7 +598,6 @@
                 return;
             }
 
-            // Validate dates
             if (!startDate || !endDate) {
                 Swal.fire({
                     icon: 'warning',
@@ -670,7 +634,6 @@
                 return;
             }
 
-            // Submit Product Offer
             try {
                 const offerId = editOfferId.value;
                 const isEditing = Boolean(offerId);
@@ -688,7 +651,6 @@
                     endDate: endDate
                 };
 
-                // Product is needed only when creating an offer
                 if (!isEditing) {
                     offerData.product = product;
                 }
@@ -724,6 +686,84 @@
                     text: error.message || 'Something went wrong. Please try again.'
                 });
             }
+        });
+
+
+
+
+
+        // modal for editing an offer
+        document.querySelectorAll('.edit-offer-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                editOfferId.value = button.dataset.id;
+                offerNameInput.value = button.dataset.name;
+                offerProductInput.value = button.dataset.product;
+                discountInput.value = button.dataset.discount;
+                startDateInput.value = button.dataset.startDate;
+                endDateInput.value = button.dataset.endDate;
+
+                offerProductInput.disabled = true;
+                document.getElementById('product-edit-message').classList.remove('hidden');
+
+                document.getElementById('offer-modal-title').textContent = 'Edit Product Offer';
+                document.getElementById('save-offer-btn').textContent = 'Save Changes';
+
+                offerModal.classList.remove('hidden');
+                offerModal.classList.add('flex');
+            });
+        });
+
+
+
+
+        // Delete Product Offer
+        document.querySelectorAll('.delete-offer-btn').forEach(button => {
+            button.addEventListener('click', async () => {
+                const offerId = button.dataset.id;
+
+                const confirmation = await Swal.fire({
+                    icon: 'warning',
+                    title: 'Delete Product Offer?',
+                    text: 'Are you sure you want to delete this offer?',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, Delete',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonColor: '#dc2626'
+                });
+
+                if (!confirmation.isConfirmed) {
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`/admin/product-offers/${offerId}`, {
+                        method: 'DELETE'
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok || !result.success) {
+                        throw new Error(result.message || 'Failed to delete product offer.');
+                    }
+
+                    await Swal.fire({
+                        icon: 'success',
+                        title: 'Deleted!',
+                        text: result.message
+                    });
+
+                    window.location.reload();
+
+                } catch (error) {
+                    console.error('Product offer deletion error:', error);
+
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Unable to Delete',
+                        text: error.message || 'Something went wrong. Please try again.'
+                    });
+                }
+            });
         });
 
 

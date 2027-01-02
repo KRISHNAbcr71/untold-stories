@@ -76,7 +76,6 @@ const createProductOffer = async (req, res) => {
             endDate
         } = req.body || {};
 
-        // Validate offer name
         const offerName = typeof name === 'string' ? name.trim() : '';
 
         if (!offerName) {
@@ -86,7 +85,6 @@ const createProductOffer = async (req, res) => {
             });
         }
 
-        // Check duplicate offer name
         const existingOffer = await ProductOffer.findOne({
             name: offerName,
             isDeleted: false
@@ -102,7 +100,6 @@ const createProductOffer = async (req, res) => {
             });
         }
 
-        // Validate product ID
         if (!product || !require('mongoose').Types.ObjectId.isValid(product)) {
             return res.status(400).json({
                 success: false,
@@ -110,7 +107,6 @@ const createProductOffer = async (req, res) => {
             });
         }
 
-        // Check product availability
         const existingProduct = await Product.findOne({
             _id: product,
             isListed: true,
@@ -124,7 +120,6 @@ const createProductOffer = async (req, res) => {
             });
         }
 
-        // Validate discount
         const discount = Number(discountPercentage);
 
         if (
@@ -141,7 +136,6 @@ const createProductOffer = async (req, res) => {
             });
         }
 
-        // Validate dates
         if (!startDate || !endDate) {
             return res.status(400).json({
                 success: false,
@@ -173,7 +167,6 @@ const createProductOffer = async (req, res) => {
             });
         }
 
-        // Check overlapping offers for the same product
         const overlappingOffer = await ProductOffer.findOne({
             product,
             isDeleted: false,
@@ -188,7 +181,6 @@ const createProductOffer = async (req, res) => {
             });
         }
 
-        // Create product offer
         const newOffer = new ProductOffer({
             name: offerName,
             product,
@@ -241,7 +233,6 @@ const updateProductOffer = async (req, res) => {
             endDate
         } = req.body || {};
 
-        // Find existing offer
         const existingOffer = await ProductOffer.findOne({
             _id: id,
             isDeleted: false
@@ -254,7 +245,6 @@ const updateProductOffer = async (req, res) => {
             });
         }
 
-        // Validate offer name
         const offerName = typeof name === 'string' ? name.trim() : '';
 
         if (!offerName) {
@@ -264,7 +254,6 @@ const updateProductOffer = async (req, res) => {
             });
         }
 
-        // Check duplicate name, excluding current offer
         const duplicateOffer = await ProductOffer.findOne({
             _id: { $ne: id },
             name: offerName,
@@ -281,7 +270,6 @@ const updateProductOffer = async (req, res) => {
             });
         }
 
-        // Validate discount
         const discount = Number(discountPercentage);
 
         if (
@@ -298,7 +286,6 @@ const updateProductOffer = async (req, res) => {
             });
         }
 
-        // Validate dates
         if (!startDate || !endDate) {
             return res.status(400).json({
                 success: false,
@@ -330,7 +317,6 @@ const updateProductOffer = async (req, res) => {
             });
         }
 
-        // Check overlapping offers, excluding current offer
         const overlappingOffer = await ProductOffer.findOne({
             _id: { $ne: id },
             product: existingOffer.product,
@@ -346,7 +332,6 @@ const updateProductOffer = async (req, res) => {
             });
         }
 
-        // Update editable fields only
         existingOffer.name = offerName;
         existingOffer.discountPercentage = discount;
         existingOffer.startDate = offerStartDate;
@@ -384,8 +369,45 @@ const updateProductOffer = async (req, res) => {
 };
 
 
+
+const deleteProductOffer = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const productOffer = await ProductOffer.findOne({
+            _id: id,
+            isDeleted: false
+        });
+
+        if (!productOffer) {
+            return res.status(404).json({
+                success: false,
+                message: 'Product offer not found.'
+            });
+        }
+
+        productOffer.isDeleted = true;
+
+        await productOffer.save();
+
+        return res.status(200).json({
+            success: true,
+            message: 'Product offer deleted successfully.'
+        });
+
+    } catch (error) {
+        console.error('Error deleting product offer:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Something went wrong while deleting the offer.'
+        });
+    }
+};
+
 module.exports = {
     loadProductOffers,
     createProductOffer,
-    updateProductOffer
+    updateProductOffer,
+    deleteProductOffer
 }
