@@ -278,17 +278,17 @@
                                 <td class="py-4 px-4">
                                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm border border-outline-variant
                                         <%= status === 'Active'
-                                            ? 'bg-primary-fixed text-on-primary-fixed'
+                                            ? 'bg-green-100 text-green-800'
                                             : status === 'Scheduled'
-                                                ? 'bg-secondary-fixed text-on-secondary-fixed-variant'
-                                                : 'bg-surface-container-high text-on-surface-variant' %>">
+                                                ? 'bg-blue-100 text-blue-800'
+                                                : 'bg-red-100 text-red-800' %>">
 
                                         <span class="w-1.5 h-1.5 rounded-full
                                             <%= status === 'Active'
-                                                ? 'bg-primary'
+                                                ? 'bg-green-600'
                                                 : status === 'Scheduled'
-                                                    ? 'bg-secondary'
-                                                    : 'bg-outline' %>">
+                                                    ? 'bg-blue-600'
+                                                    : 'bg-red-600' %>">
                                         </span>
 
                                         <%= status %>
@@ -300,7 +300,14 @@
                                     <div class="inline-flex items-center justify-end gap-2">
 
                                         <button type="button"
-                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface text-primary hover:bg-surface-container-high transition-colors duration-150 font-label-sm text-label-sm cursor-pointer">
+                                            class="edit-offer-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface text-primary hover:bg-surface-container-high transition-colors duration-150 font-label-sm text-label-sm cursor-pointer"
+                                            data-id="<%= offer._id %>"
+                                            data-name="<%= offer.name %>"
+                                            data-product="<%= offer.product ? offer.product._id : '' %>"
+                                            data-discount="<%= offer.discountPercentage %>"
+                                            data-start-date="<%= offer.startDate.toISOString().split('T')[0] %>"
+                                            data-end-date="<%= offer.endDate.toISOString().split('T')[0] %>">
+
                                             <span class="material-symbols-outlined text-[15px]">edit</span>
                                             <span>Edit</span>
                                         </button>
@@ -406,12 +413,9 @@
                         class="block text-sm font-medium text-[#1c1917] mb-2">
                         Select Product
                     </label>
-
                     <select id="offer-product" name="product" required
                         class="w-full px-3 py-2.5 border border-gray-300 rounded-md bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#8a6b45]">
-
                         <option value="">Choose a product</option>
-
                         <% if (products) { %>
                             <% products.forEach(product => { %>
                                 <option value="<%= product._id %>">
@@ -419,8 +423,10 @@
                                 </option>
                             <% }) %>
                         <% } %>
-
                     </select>
+                    <p id="product-edit-message" class="hidden text-xs text-amber-700 mt-2">
+                        Product cannot be changed after an offer is created.
+                    </p>
                 </div>
 
                 <!-- Discount Percentage -->
@@ -522,10 +528,50 @@
         const offerModal = document.getElementById('add-offer-modal');
         const closeOfferModal = document.getElementById('close-offer-modal');
 
-        // Open modal
+        const addOfferForm = document.getElementById('add-offer-form');
+        const editOfferId = document.getElementById('edit-offer-id');
+
+        const offerNameInput = document.getElementById('offer-name');
+        const offerProductInput = document.getElementById('offer-product');
+        const discountInput = document.getElementById('discount-percentage');
+        const startDateInput = document.getElementById('offer-start-date');
+        const endDateInput = document.getElementById('offer-end-date');
+
+        // Open modal for adding an offer
         addOfferBtn.addEventListener('click', () => {
+            addOfferForm.reset();
+            editOfferId.value = '';
+
+            offerProductInput.disabled = false;
+            document.getElementById('product-edit-message').classList.add('hidden');
+
+            document.getElementById('offer-modal-title').textContent = 'Add Product Offer';
+            document.getElementById('save-offer-btn').textContent = 'Save Offer';
+
             offerModal.classList.remove('hidden');
             offerModal.classList.add('flex');
+            
+        });
+
+        // Open modal for editing an offer
+        document.querySelectorAll('.edit-offer-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                editOfferId.value = button.dataset.id;
+                offerNameInput.value = button.dataset.name;
+                offerProductInput.value = button.dataset.product;
+                discountInput.value = button.dataset.discount;
+                startDateInput.value = button.dataset.startDate;
+                endDateInput.value = button.dataset.endDate;
+
+                offerProductInput.disabled = true;
+                document.getElementById('product-edit-message').classList.remove('hidden');
+
+                document.getElementById('offer-modal-title').textContent = 'Edit Product Offer';
+                document.getElementById('save-offer-btn').textContent = 'Save Changes';
+
+                offerModal.classList.remove('hidden');
+                offerModal.classList.add('flex');
+            });
         });
 
         // Close modal
@@ -538,8 +584,6 @@
 
 
         // Add Product Offer form validation and submission
-        const addOfferForm = document.getElementById('add-offer-form');
-
         addOfferForm.addEventListener('submit', async (event) => {
             event.preventDefault();
 
@@ -628,29 +672,44 @@
 
             // Submit Product Offer
             try {
-                const response = await fetch('/admin/product-offers', {
-                    method: 'POST',
+                const offerId = editOfferId.value;
+                const isEditing = Boolean(offerId);
+
+                const url = isEditing
+                    ? `/admin/product-offers/${offerId}`
+                    : '/admin/product-offers';
+
+                const method = isEditing ? 'PATCH' : 'POST';
+
+                const offerData = {
+                    name: offerName,
+                    discountPercentage: discount,
+                    startDate: startDate,
+                    endDate: endDate
+                };
+
+                // Product is needed only when creating an offer
+                if (!isEditing) {
+                    offerData.product = product;
+                }
+
+                const response = await fetch(url, {
+                    method: method,
                     headers: {
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({
-                        name: offerName,
-                        product: product,
-                        discountPercentage: discount,
-                        startDate: startDate,
-                        endDate: endDate
-                    })
+                    body: JSON.stringify(offerData)
                 });
 
                 const result = await response.json();
 
                 if (!response.ok || !result.success) {
-                    throw new Error(result.message || 'Failed to create offer.');
+                    throw new Error(result.message || 'Failed to save offer.');
                 }
 
                 await Swal.fire({
                     icon: 'success',
-                    title: 'Offer Created!',
+                    title: isEditing ? 'Offer Updated!' : 'Offer Created!',
                     text: result.message
                 });
 

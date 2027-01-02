@@ -228,7 +228,164 @@ const createProductOffer = async (req, res) => {
     }
 };
 
+
+
+const updateProductOffer = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const {
+            name,
+            discountPercentage,
+            startDate,
+            endDate
+        } = req.body || {};
+
+        // Find existing offer
+        const existingOffer = await ProductOffer.findOne({
+            _id: id,
+            isDeleted: false
+        });
+
+        if (!existingOffer) {
+            return res.status(404).json({
+                success: false,
+                message: 'Product offer not found.'
+            });
+        }
+
+        // Validate offer name
+        const offerName = typeof name === 'string' ? name.trim() : '';
+
+        if (!offerName) {
+            return res.status(400).json({
+                success: false,
+                message: 'Offer name is required.'
+            });
+        }
+
+        // Check duplicate name, excluding current offer
+        const duplicateOffer = await ProductOffer.findOne({
+            _id: { $ne: id },
+            name: offerName,
+            isDeleted: false
+        }).collation({
+            locale: 'en',
+            strength: 2
+        });
+
+        if (duplicateOffer) {
+            return res.status(400).json({
+                success: false,
+                message: 'An offer with this name already exists.'
+            });
+        }
+
+        // Validate discount
+        const discount = Number(discountPercentage);
+
+        if (
+            discountPercentage === undefined ||
+            discountPercentage === null ||
+            discountPercentage === '' ||
+            !Number.isFinite(discount) ||
+            discount < 1 ||
+            discount > 100
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Discount must be between 1% and 100%.'
+            });
+        }
+
+        // Validate dates
+        if (!startDate || !endDate) {
+            return res.status(400).json({
+                success: false,
+                message: 'Both start date and end date are required.'
+            });
+        }
+
+        if (startDate < getTodayDateString()) {
+            return res.status(400).json({
+                success: false,
+                message: 'Start date cannot be in the past.'
+            });
+        }
+
+        const offerStartDate = parseDateInput(startDate);
+        const offerEndDate = parseDateInput(endDate, true);
+
+        if (!offerStartDate || !offerEndDate) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please provide valid dates.'
+            });
+        }
+
+        if (endDate <= startDate) {
+            return res.status(400).json({
+                success: false,
+                message: 'End date must be later than start date.'
+            });
+        }
+
+        // Check overlapping offers, excluding current offer
+        const overlappingOffer = await ProductOffer.findOne({
+            _id: { $ne: id },
+            product: existingOffer.product,
+            isDeleted: false,
+            startDate: { $lte: offerEndDate },
+            endDate: { $gte: offerStartDate }
+        });
+
+        if (overlappingOffer) {
+            return res.status(400).json({
+                success: false,
+                message: 'An offer already exists for this product during the selected dates.'
+            });
+        }
+
+        // Update editable fields only
+        existingOffer.name = offerName;
+        existingOffer.discountPercentage = discount;
+        existingOffer.startDate = offerStartDate;
+        existingOffer.endDate = offerEndDate;
+
+        await existingOffer.save();
+
+        return res.status(200).json({
+            success: true,
+            message: 'Product offer updated successfully.'
+        });
+
+    } catch (error) {
+        if (error.code === 11000) {
+            return res.status(400).json({
+                success: false,
+                message: 'An offer with this name already exists.'
+            });
+        }
+
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({
+                success: false,
+                message: 'Please check the offer details and try again.'
+            });
+        }
+
+        console.error('Error updating product offer:', error);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Something went wrong while updating the offer.'
+        });
+    }
+};
+
+
 module.exports = {
     loadProductOffers,
-    createProductOffer
+    createProductOffer,
+    updateProductOffer
 }

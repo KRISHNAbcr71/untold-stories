@@ -56,5 +56,6 @@ router.delete('/category-offers/:id', categoryOfferController.deleteCategoryOffe
 
 router.get('/product-offers', productOfferController.loadProductOffers)
 router.post('/product-offers', productOfferController.createProductOffer);
+router.patch('/product-offers/:id', productOfferController.updateProductOffer);
 
 module.exports = router
