@@ -298,87 +298,6 @@
                                         src="<%= item.productImage[0] %>" />
                                 </div>
 
-                                <!-- Book Details -->
-                                <!-- <div class="flex-1 flex flex-col justify-start py-0.5">
-                                    <div>
-                                        <h3 class="font-serif-title font-medium text-sm leading-snug text-stone-900 line-clamp-2">
-                                            <%= item.productName %>
-                                        </h3>
-                                        <p class="text-xs text-stone-500 mt-1">
-                                            By <%= item.author || 'Unknown Author' %>
-                                        </p>
-
-                                        <div class="mt-2">
-                                            <div class="flex items-center gap-2">
-                                                <% if (item.originalPrice > item.price) { %>
-                                                    <span class="text-sm text-stone-400 line-through">
-                                                        ₹<%= (item.originalPrice * item.quantity).toLocaleString('en-IN') %>
-                                                    </span>
-                                                <% } %>
-
-                                                <span class="text-base font-semibold text-stone-900">
-                                                    ₹<%= item.totalPrice.toLocaleString('en-IN') %>
-                                                </span>
-                                            </div>
-
-                                            <% if (item.originalPrice > item.price) { %>
-                                                <span class="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
-                                                    <%= Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100) %>% OFF
-                                                </span>
-                                            <% } %>
-                                        </div>
-
-                                        <% if (cancelledItem) { %>
-                                            <span class="inline-flex items-center gap-1 mt-2 px-2 py-1 rounded bg-red-50 text-red-700 text-[10px] font-bold uppercase tracking-wider">
-                                                <i class="fa-solid fa-circle-xmark"></i>
-                                                Cancelled
-                                            </span>
-                                        <% } %>
-                                        <p class="text-[11px] text-stone-500 mt-0.5">
-                                            <span class="uppercase tracking-wider font-medium text-stone-400">
-                                                QTY:
-                                            </span>
-                                            <%= item.quantity %>
-                                        </p>
-                                    </div>
-
-                                     <% if(canCancelItems && !cancelledItem){ %>
-                                    <button
-                                        class="text-left text-[11px] text-stone-400 hover:text-red-700 flex items-center gap-1 transition-colors mt-2"
-                                        type="button"
-                                        onclick="openCancelItemModal('<%= item._id %>')">
-                                        <i class="fa-solid fa-xmark text-[10px]"></i>
-                                        Cancel Item
-                                    </button>
-                                    <%}else if(order.orderStatus === 'Delivered' && !cancelledItem && item.returnStatus === 'Not Requested'){ %>
-                                        <button
-                                            class="text-left text-[11px] text-stone-400 hover:text-emerald-700 flex items-center gap-1 transition-colors mt-2"
-                                            type="button"
-                                            onclick="openReturnItemModal('<%= item._id %>')">
-                                            <i class="fa-solid fa-rotate-left text-[10px]"></i>
-                                            Return Item
-                                        </button>
-                                    <%}else if(!cancelledItem && item.returnStatus === 'Return Requested'){ %>
-                                        <p class="text-[11px] text-emerald-700 flex items-center gap-1 mt-2">
-                                            <i class="fa-solid fa-clock"></i>
-                                            Return Requested
-                                        </p>
-                                    <%}else if(!cancelledItem && item.returnStatus === 'Return Approved'){%>
-                                        <p class="text-[11px] text-emerald-700 flex items-center gap-1 mt-2">
-                                            <i class="fa-solid fa-circle-check"></i>
-                                            Return Approved
-                                        </p>
-                                    <%}else if(!cancelledItem && item.returnStatus === 'Return Rejected'){ %>
-                                        <p class="text-[11px] text-red-600 flex items-center gap-1 mt-2">
-                                            <i class="fa-solid fa-circle-xmark"></i>
-                                            Return Rejected
-                                        </p>
-                                    <%}%>
-                                    
-                                </div> -->
-
-
-
                                 <div class="flex-1 flex justify-between items-start gap-4 py-0.5">
                                     <!-- Left: Product details -->
                                     <div class="min-w-0">
@@ -405,7 +324,7 @@
 
                                             <% if (item.originalPrice > item.price) { %>
                                                 <span class="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
-                                                    <%= Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100) %>% OFF
+                                                    <%= item.discountPercentage %>% OFF
                                                 </span>
                                             <% } %>
                                         </div>
@@ -753,7 +672,7 @@
                                                     ₹<%= item.price.toFixed(2) %>
                                                 </div>
                                                 <span class="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
-                                                    <%= Math.round(((originalPrice - item.price) / originalPrice) * 100) %>% OFF
+                                                    <%= item.discountPercentage %>% OFF
                                                 </span>
                                             <% } else { %>
                                                 ₹<%= item.price.toFixed(2) %>

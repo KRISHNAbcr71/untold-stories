@@ -213,8 +213,6 @@
       <section class="space-y-3 mb-6" data-purpose="filters-and-search">
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <!-- Search Input Bar with Clear Button -->
-
-
           <form action="/admin/products" method="GET"
             class="relative flex-1 bg-white border border-[#ded7ce] rounded-lg shadow-2xs focus-within:border-[#7d746b] focus-within:ring-1 focus-within:ring-[#7d746b] transition">
             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#8e857b]">
@@ -237,6 +235,15 @@
           </form>
 
 
+          <!-- Offer button -->
+          <a href="/admin/product-offers"
+              class="h-[42px] px-4 bg-[#8a6b45] hover:bg-[#735735] text-white rounded-lg flex items-center justify-center space-x-2 text-xs font-semibold uppercase tracking-wider shadow-xs transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M4 7h16M4 12h16M4 17h16"
+                  stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+              <span>Offers</span>
+            </a>
           <!-- Add product Primary Action Button -->
           <button
             class="h-[42px] px-4 bg-[#1e1b19] hover:bg-black text-white rounded-lg flex items-center justify-center space-x-2 text-xs font-semibold uppercase tracking-wider shadow-xs transition"
@@ -302,7 +309,23 @@
 
                         <td class="py-4 px-6"><%= product.author %></td>
 
-                        <td class="py-4 px-6"><%= product.price %></td>
+                        <td class="py-4 px-6">
+                          <% if (product.activeProductOffer) { %>
+                              <div class="flex flex-col gap-1">
+                                  <span class="line-through text-gray-400 text-sm">
+                                      ₹<%= product.price %>
+                                  </span>
+                                  <span class="font-semibold text-green-700">
+                                      ₹<%= (product.price - (product.price * product.activeProductOffer.discountPercentage / 100)).toFixed(2) %>
+                                  </span>
+                                  <span class="text-xs text-green-700">
+                                      <%= product.activeProductOffer.discountPercentage %>% OFF
+                                  </span>
+                              </div>
+                          <% } else { %>
+                              ₹<%= product.price %>
+                          <% } %>
+                      </td>
 
                         <td class="py-4 px-6"><%= product.quantity %></td>
 

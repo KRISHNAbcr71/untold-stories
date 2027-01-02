@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Category Offer Management — The Untold Stories</title>
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "secondary-fixed-dim": "#ffb68d",
+                        "primary-fixed": "#e7e1df",
+                        "tertiary-fixed": "#ffdbc9",
+                        "on-secondary-container": "#783d16",
+                        "surface-container-high": "#ece7e2",
+                        "on-error": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "surface-dim": "#ded9d4",
+                        "primary-fixed-dim": "#cac5c4",
+                        "secondary-container": "#feab7b",
+                        "inverse-surface": "#32302d",
+                        "tertiary": "#2a0e00",
+                        "surface-container": "#f2ede8",
+                        "on-surface-variant": "#4d4541",
+                        "surface-bright": "#fef8f3",
+                        "primary-container": "#2c2a29",
+                        "surface-variant": "#e6e2dd",
+                        "tertiary-fixed-dim": "#ffb68c",
+                        "on-primary-container": "#95918f",
+                        "on-tertiary": "#ffffff",
+                        "on-background": "#1d1b19",
+                        "primary": "#171615",
+                        "on-secondary-fixed-variant": "#703710",
+                        "outline-variant": "#cfc4be",
+                        "background": "#fef8f3",
+                        "tertiary-container": "#491e00",
+                        "on-secondary-fixed": "#331200",
+                        "secondary-fixed": "#ffdbc9",
+                        "error-container": "#ffdad6",
+                        "secondary": "#8d4e26",
+                        "on-primary-fixed": "#1d1b1a",
+                        "surface-container-low": "#f8f3ee",
+                        "surface-tint": "#615e5c",
+                        "surface": "#fef8f3",
+                        "on-primary-fixed-variant": "#494645",
+                        "on-tertiary-container": "#d17c47",
+                        "outline": "#7e7570",
+                        "on-tertiary-fixed": "#321200",
+                        "surface-container-highest": "#e6e2dd",
+                        "on-surface": "#1d1b19",
+                        "inverse-on-surface": "#f5f0eb",
+                        "on-primary": "#ffffff",
+                        "surface-container-lowest": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "error": "#ba1a1a",
+                        "on-tertiary-fixed-variant": "#753401",
+                        "inverse-primary": "#cac5c4"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "space-md": "1rem",
+                        "gutter-mobile": "1rem",
+                        "space-xs": "0.25rem",
+                        "gutter": "1.5rem",
+                        "margin": "3rem",
+                        "space-lg": "1.5rem",
+                        "space-sm": "0.5rem",
+                        "margin-mobile": "1.25rem",
+                        "space-xl": "2.5rem"
+                    },
+                    "fontFamily": {
+                        "display-lg": ["Newsreader"],
+                        "display-lg-mobile": ["Newsreader"],
+                        "headline-lg-mobile": ["Newsreader"],
+                        "headline-lg": ["Newsreader"],
+                        "body-sm": ["Plus Jakarta Sans"],
+                        "body-lg": ["Plus Jakarta Sans"],
+                        "body-md": ["Plus Jakarta Sans"],
+                        "label-md": ["Plus Jakarta Sans"],
+                        "headline-md": ["Newsreader"],
+                        "headline-sm": ["Newsreader"],
+                        "label-sm": ["Plus Jakarta Sans"]
+                    },
+                    "fontSize": {
+                        "display-lg": ["56px", { "lineHeight": "64px", "letterSpacing": "-0.02em", "fontWeight": "400" }],
+                        "display-lg-mobile": ["38px", { "lineHeight": "46px", "letterSpacing": "-0.01em", "fontWeight": "400" }],
+                        "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "400" }],
+                        "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.015em", "fontWeight": "400" }],
+                        "body-sm": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "body-md": ["15px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.06em", "fontWeight": "600" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "400" }],
+                        "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "500" }],
+                        "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.08em", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+
+<body
+    class="bg-background text-on-background min-h-screen flex flex-col font-body-md text-body-md antialiased selection:bg-secondary-fixed selection:text-on-secondary-fixed">
+    <!-- Admin Top Navigation Bar -->
+    <%- include('../partials/admin/header')%>
+
+    <!-- Breadcrumb -->
+    <div class="w-full max-w-[1380px] mx-auto px-margin-mobile md:px-margin pt-space-lg">
+        <nav aria-label="Breadcrumb"
+            class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
+            <a class="hover:text-primary transition-colors duration-150"
+                href="/admin/products">
+                Products
+            </a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" class="text-primary">
+                Offers
+            </span>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <main
+        class="flex-1 w-full max-w-[1380px] mx-auto px-margin-mobile md:px-margin py-space-xl flex flex-col gap-space-xl bg-surface-container-lowest border border-outline-variant rounded-xl p-space-lg my-space-lg">
+        <!-- Page Header & Top Action -->
+        <section class="flex flex-col md:flex-row md:items-end justify-between gap-space-lg">
+            <div class="max-w-2xl">
+                <h1
+                    class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-primary">
+                    Product Offer Management</h1>
+                <p class="font-body-md text-body-md text-on-surface-variant mt-space-xs">Create, schedule, and manage
+                    discounts for individual books and rare editions.</p>
+            </div>
+            <div class="shrink-0">
+                <button
+                    class="inline-flex items-center gap-2 bg-primary-container text-on-primary hover:bg-secondary transition-colors duration-150 rounded-lg px-6 py-3 font-label-md text-label-md cursor-pointer"
+                    id="addOfferBtn" type="button">
+                    <span class="material-symbols-outlined text-[18px]">add</span>
+                    <span> Add Offer</span>
+                </button>
+            </div>
+        </section>
+        <!-- Summary KPI Row -->
+        <section aria-label="Offer Summary Metrics" class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+            <div
+                class="bg-surface-container-low border border-outline-variant rounded-lg p-space-lg flex items-center justify-between">
+                <div>
+                    <p class="font-label-sm text-label-sm text-on-surface-variant uppercase">Total Product Offers</p>
+                    <p class="font-headline-lg text-headline-lg text-primary mt-space-sm"><%= totalProductOffers %></p>
+                </div>
+                <div
+                    class="w-11 h-11 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center text-secondary">
+                    <span class="material-symbols-outlined text-[22px]">local_offer</span>
+                </div>
+            </div>
+            <div
+                class="bg-surface-container-low border border-outline-variant rounded-lg p-space-lg flex items-center justify-between">
+                <div>
+                    <p class="font-label-sm text-label-sm text-on-surface-variant uppercase">Active Offers</p>
+                    <p class="font-headline-lg text-headline-lg text-primary mt-space-sm"><%= activeProductOffers %></p>
+                </div>
+                <div
+                    class="w-11 h-11 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center text-secondary">
+                    <span class="material-symbols-outlined text-[22px]">verified</span>
+                </div>
+            </div>
+            <div
+                class="bg-surface-container-low border border-outline-variant rounded-lg p-space-lg flex items-center justify-between">
+                <div>
+                    <p class="font-label-sm text-label-sm text-on-surface-variant uppercase">Scheduled &amp; Inactive
+                    </p>
+                    <p class="font-headline-lg text-headline-lg text-primary mt-space-sm"><%= scheduledInactiveOffers %></p>
+                </div>
+                <div
+                    class="w-11 h-11 rounded-lg bg-surface-container border border-outline-variant flex items-center justify-center text-on-surface-variant">
+                    <span class="material-symbols-outlined text-[22px]">schedule</span>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Search & Filter Bar -->
+        <section
+            class="bg-surface-container-low border border-outline-variant rounded-lg p-space-md flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-space-md">
+            <form action="/admin/product-offers" method="GET"
+                class="relative flex-1 max-w-md">
+                <span
+                    class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                <input
+                    class="w-full bg-surface border border-outline-variant rounded-lg pl-9 pr-9 py-2 font-body-sm text-body-sm text-primary placeholder:text-on-surface-variant focus:border-secondary focus:outline-none focus:ring-0"
+                    id="offerSearchInput"
+                    name="search"
+                    placeholder="Search by offer name or product..."
+                    type="text"
+                    value="<%= search %>" />
+                <button aria-label="Clear search"
+                    class="<%= search ? '' : 'hidden' %> absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary p-0.5 rounded"
+                    id="clearSearchBtn" type="button">
+                    <span class="material-symbols-outlined text-[16px]">close</span>
+                </button>
+            </form>
+        </section>
+
+
+        <!-- product Offers Table -->
+        <section class="bg-surface-container-low border border-outline-variant rounded-lg overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-surface-container border-b border-outline-variant">
+                            <th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">OFFER
+                                NAME</th>
+                            <th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">
+                                PRODUCT</th>
+                            <th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">
+                                DISCOUNT</th>
+                            <th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">
+                                VALIDITY PERIOD</th>
+                            <th class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase">STATUS
+                            </th>
+                            <th
+                                class="py-3.5 px-4 font-label-sm text-label-sm text-on-surface-variant uppercase text-right">
+                                ACTIONS</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-outline-variant" id="offersTableBody">
+                        <% if (productOffers && productOffers.length > 0) { %>
+                        <% productOffers.forEach(offer => { %>
+                            <%
+                                const today = new Date();
+                                today.setHours(0, 0, 0, 0);
+                                const startDate = new Date(offer.startDate);
+                                const endDate = new Date(offer.endDate);
+                                let status = 'Inactive';
+
+                                if (offer.isActive && today < startDate) {
+                                    status = 'Scheduled';
+                                } else if (
+                                    offer.isActive &&
+                                    today >= startDate &&
+                                    today <= endDate
+                                ) {
+                                    status = 'Active';
+                                }
+                            %>
+
+                            <tr class="offer-row hover:bg-surface-container transition-colors duration-150"
+                                data-product="<%= offer.product ? offer.product.productName : '' %>"
+                                data-name="<%= offer.name %>"
+                                data-status="<%= status %>">
+
+                                <td class="py-4 px-4 font-headline-sm text-headline-sm text-primary">
+                                    <%= offer.name %>
+                                </td>
+
+                                <td class="py-4 px-4 font-body-sm text-body-sm text-on-surface-variant">
+                                    <%= offer.product ? offer.product.productName : 'Product unavailable' %>
+                                </td>
+
+                                <td class="py-4 px-4 font-label-md text-label-md text-secondary">
+                                    <%= offer.discountPercentage %>% OFF
+                                </td>
+
+                                <td class="py-4 px-4 font-body-sm text-body-sm text-on-surface-variant">
+                                    <%= new Date(offer.startDate).toLocaleDateString('en-IN') %>
+                                    –
+                                    <%= new Date(offer.endDate).toLocaleDateString('en-IN') %>
+                                </td>
+
+                                <td class="py-4 px-4">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm border border-outline-variant
+                                        <%= status === 'Active'
+                                            ? 'bg-green-100 text-green-800'
+                                            : status === 'Scheduled'
+                                                ? 'bg-blue-100 text-blue-800'
+                                                : 'bg-red-100 text-red-800' %>">
+
+                                        <span class="w-1.5 h-1.5 rounded-full
+                                            <%= status === 'Active'
+                                                ? 'bg-green-600'
+                                                : status === 'Scheduled'
+                                                    ? 'bg-blue-600'
+                                                    : 'bg-red-600' %>">
+                                        </span>
+
+                                        <%= status %>
+                                    </span>
+                                </td>
+
+                                <td class="py-4 px-4 text-right">
+                                    <!-- Edit and Delete buttons will be implemented later -->
+                                    <div class="inline-flex items-center justify-end gap-2">
+
+                                        <button type="button"
+                                            class="edit-offer-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface text-primary hover:bg-surface-container-high transition-colors duration-150 font-label-sm text-label-sm cursor-pointer"
+                                            data-id="<%= offer._id %>"
+                                            data-name="<%= offer.name %>"
+                                            data-product="<%= offer.product ? offer.product._id : '' %>"
+                                            data-discount="<%= offer.discountPercentage %>"
+                                            data-start-date="<%= `${offer.startDate.getFullYear()}-${String(offer.startDate.getMonth() + 1).padStart(2, '0')}-${String(offer.startDate.getDate()).padStart(2, '0')}` %>"
+                                            data-end-date="<%= `${offer.endDate.getFullYear()}-${String(offer.endDate.getMonth() + 1).padStart(2, '0')}-${String(offer.endDate.getDate()).padStart(2, '0')}` %>">
+
+                                            <span class="material-symbols-outlined text-[15px]">edit</span>
+                                            <span>Edit</span>
+                                        </button>
+
+                                        <button type="button"
+                                            class="delete-offer-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface text-error hover:bg-error-container transition-colors duration-150 font-label-sm text-label-sm cursor-pointer"
+                                            data-id="<%= offer._id %>">
+                                            <span class="material-symbols-outlined text-[15px]">delete</span>
+                                            <span>Delete</span>
+                                        </button>
+
+                                    </div>
+                                </td>
+
+                            </tr>
+
+                            <% }) %>
+                        <% } else { %>
+                            <tr>
+                                <td colspan="6" class="py-8 text-center text-on-surface-variant">
+                                    No product offers found.
+                                </td>
+                            </tr>
+                        <% } %>
+                        
+                    </tbody>
+                </table>
+            </div>
+            
+            
+            <!-- Pagination Controls -->
+            <div class="bg-[#f8f4ec] border-t border-[#e6dfd5] px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-4"
+                data-purpose="table-pagination">
+                <div class="text-sm text-[#6b635b]">
+                    Showing <%= startIndex %> to <%= endIndex %> of <%= resultCount %> offers
+                </div>
+                <nav aria-label="Pagination" class="inline-flex items-center gap-1.5">
+                    <!-- Previous Button -->
+                    <% if (currentPage > 1) { %>
+                        <a href="/admin/product-offers?page=<%= currentPage - 1 %>&search=<%= encodeURIComponent(search) %>"
+                            class="px-3 py-1.5 text-sm border border-[#dcd3c6] rounded-md hover:bg-[#eee7dc]">
+                            Prev
+                        </a>
+                    <% } else { %>
+                        <span class="px-3 py-1.5 text-sm border border-[#dcd3c6] rounded-md text-gray-400 cursor-not-allowed">
+                            Prev
+                        </span>
+                    <% } %>
+                    <!-- Page Numbers -->
+                    <% for (let i = 1; i <= totalPages; i++) { %>
+                        <a href="/admin/product-offers?page=<%= i %>&search=<%= encodeURIComponent(search) %>"
+                            class="px-3 py-1.5 text-sm border rounded-md
+                            <%= currentPage === i
+                                ? 'bg-[#8c4a27] text-white border-[#8c4a27]'
+                                : 'border-[#dcd3c6] hover:bg-[#eee7dc]' %>"
+                            <%= currentPage === i ? 'aria-current="page"' : '' %>>
+                            <%= i %>
+                        </a>
+                    <% } %>
+                    <!-- Next Button -->
+                    <% if (currentPage < totalPages) { %>
+                        <a href="/admin/product-offers?page=<%= currentPage + 1 %>&search=<%= encodeURIComponent(search) %>"
+                            class="px-3 py-1.5 text-sm border border-[#dcd3c6] rounded-md hover:bg-[#eee7dc]">
+                            Next
+                        </a>
+                    <% } else { %>
+                        <span class="px-3 py-1.5 text-sm border border-[#dcd3c6] rounded-md text-gray-400 cursor-not-allowed">
+                            Next
+                        </span>
+                    <% } %>
+                </nav>
+            </div>
+
+        </section>
+    </main>
+
+
+
+    <!-- Add Product Offer Modal -->
+    <div id="add-offer-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 px-4">
+
+        <div class="bg-white w-full max-w-lg rounded-xl shadow-xl p-6">
+
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-semibold text-[#1c1917]" id="offer-modal-title">
+                    Add Product Offer
+                </h2>
+
+                <button type="button" id="close-offer-modal"
+                    class="text-gray-500 hover:text-gray-800 text-2xl">
+                    &times;
+                </button>
+            </div>
+
+            <p class="text-sm text-[#6b635b] mb-6">
+                Add a new discount offer for a product.
+            </p>
+
+            <!-- Offer Form -->
+            <form id="add-offer-form" novalidate>
+
+                <input type="hidden" id="edit-offer-id" name="offerId">
+
+                <!-- Offer Name -->
+                <div class="mb-4">
+                    <label for="offer-name"
+                        class="block text-sm font-medium text-[#1c1917] mb-2">
+                        Offer Name
+                    </label>
+
+                    <input type="text" id="offer-name" name="name"
+                        required placeholder="Enter offer name"
+                        class="w-full px-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#8a6b45]">
+                </div>
+
+                <!-- Product -->
+                <div class="mb-4">
+                    <label for="offer-product"
+                        class="block text-sm font-medium text-[#1c1917] mb-2">
+                        Select Product
+                    </label>
+                    <select id="offer-product" name="product" required
+                        class="w-full px-3 py-2.5 border border-gray-300 rounded-md bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#8a6b45]">
+                        <option value="">Choose a product</option>
+                        <% if (products) { %>
+                            <% products.forEach(product => { %>
+                                <option value="<%= product._id %>">
+                                    <%= product.productName %>
+                                </option>
+                            <% }) %>
+                        <% } %>
+                    </select>
+                    <p id="product-edit-message" class="hidden text-xs text-amber-700 mt-2">
+                        Product cannot be changed after an offer is created.
+                    </p>
+                </div>
+
+                <!-- Discount Percentage -->
+                <div class="mb-4">
+                    <label for="discount-percentage"
+                        class="block text-sm font-medium text-[#1c1917] mb-2">
+                        Discount Percentage (%)
+                    </label>
+
+                    <input type="number" id="discount-percentage"
+                        name="discountPercentage" required min="1" max="100"
+                        placeholder="Enter discount percentage"
+                        class="w-full px-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#8a6b45]">
+                </div>
+
+                <!-- Start Date -->
+                <div class="mb-4">
+                    <label for="offer-start-date"
+                        class="block text-sm font-medium text-[#1c1917] mb-2">
+                        Start Date
+                    </label>
+
+                    <input type="date" id="offer-start-date"
+                        name="startDate"
+                        min="<%= new Date().toLocaleDateString('en-CA') %>"
+                        required
+                        class="w-full px-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#8a6b45]">
+                </div>
+
+                <!-- End Date -->
+                <div class="mb-6">
+                    <label for="offer-end-date"
+                        class="block text-sm font-medium text-[#1c1917] mb-2">
+                        End Date
+                    </label>
+
+                    <input type="date" id="offer-end-date"
+                        name="endDate"
+                        min="<%= new Date().toLocaleDateString('en-CA') %>"
+                        required
+                        class="w-full px-3 py-2.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#8a6b45]">
+                </div>
+
+                <!-- Buttons -->
+                <div class="flex justify-end gap-3">
+                    <button type="submit"
+                        class="px-5 py-2.5 bg-[#1c1917] hover:bg-[#292524] text-white text-sm font-medium rounded-md transition-colors"
+                        id="save-offer-btn">
+                        Save Offer
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+
+        // Search
+        const searchInput = document.getElementById('offerSearchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        const searchForm = searchInput.closest('form');
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            searchForm.submit();
+        });
+
+
+
+
+
+
+        const addOfferBtn = document.getElementById('addOfferBtn');
+        const offerModal = document.getElementById('add-offer-modal');
+        const closeOfferModal = document.getElementById('close-offer-modal');
+        const addOfferForm = document.getElementById('add-offer-form');
+        const editOfferId = document.getElementById('edit-offer-id');
+        const offerNameInput = document.getElementById('offer-name');
+        const offerProductInput = document.getElementById('offer-product');
+        const discountInput = document.getElementById('discount-percentage');
+        const startDateInput = document.getElementById('offer-start-date');
+        const endDateInput = document.getElementById('offer-end-date');
+
+        // Open modal for adding an offer
+        addOfferBtn.addEventListener('click', () => {
+            addOfferForm.reset();
+            editOfferId.value = '';
+            offerProductInput.disabled = false;
+            document.getElementById('product-edit-message').classList.add('hidden');
+            document.getElementById('offer-modal-title').textContent = 'Add Product Offer';
+            document.getElementById('save-offer-btn').textContent = 'Save Offer';
+
+            offerModal.classList.remove('hidden');
+            offerModal.classList.add('flex');
+            
+        });
+
+        // Close modal
+        closeOfferModal.addEventListener('click', () => {
+            offerModal.classList.add('hidden');
+            offerModal.classList.remove('flex');
+        });
+
+
+
+
+        // Add Product Offer - form validation and submission
+        addOfferForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const offerName = document.getElementById('offer-name').value.trim();
+            const product = document.getElementById('offer-product').value;
+            const discount = Number(document.getElementById('discount-percentage').value);
+            const startDate = document.getElementById('offer-start-date').value;
+            const endDate = document.getElementById('offer-end-date').value;
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            const selectedStartDate = new Date(startDate + 'T00:00:00');
+            const selectedEndDate = new Date(endDate + 'T00:00:00');
+
+            if (!offerName) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Offer name required',
+                    text: 'Please enter a valid offer name.'
+                });
+                return;
+            }
+
+            if (!product) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Product required',
+                    text: 'Please select a product.'
+                });
+                return;
+            }
+
+            if (
+                !Number.isFinite(discount) ||
+                discount < 1 ||
+                discount > 100
+            ) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Invalid discount',
+                    text: 'Discount must be between 1% and 100%.'
+                });
+                return;
+            }
+
+            if (!startDate || !endDate) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Dates required',
+                    text: 'Please select both start and end dates.'
+                });
+                return;
+            }
+
+            if (selectedStartDate < today) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Invalid start date',
+                    text: 'Start date cannot be in the past.'
+                });
+                return;
+            }
+
+            if (selectedEndDate < today) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Invalid end date',
+                    text: 'End date cannot be in the past.'
+                });
+                return;
+            }
+
+            if (selectedEndDate <= selectedStartDate) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Invalid date range',
+                    text: 'End date must be later than the start date.'
+                });
+                return;
+            }
+
+            try {
+                const offerId = editOfferId.value;
+                const isEditing = Boolean(offerId);
+
+                const url = isEditing
+                    ? `/admin/product-offers/${offerId}`
+                    : '/admin/product-offers';
+
+                const method = isEditing ? 'PATCH' : 'POST';
+
+                const offerData = {
+                    name: offerName,
+                    discountPercentage: discount,
+                    startDate: startDate,
+                    endDate: endDate
+                };
+
+                if (!isEditing) {
+                    offerData.product = product;
+                }
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(offerData)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    throw new Error(result.message || 'Failed to save offer.');
+                }
+
+                await Swal.fire({
+                    icon: 'success',
+                    title: isEditing ? 'Offer Updated!' : 'Offer Created!',
+                    text: result.message
+                });
+
+                window.location.reload();
+
+            } catch (error) {
+                console.error('Product offer creation error:', error);
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Unable to Create Offer',
+                    text: error.message || 'Something went wrong. Please try again.'
+                });
+            }
+        });
+
+
+
+
+
+        // modal for editing an offer
+        document.querySelectorAll('.edit-offer-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                editOfferId.value = button.dataset.id;
+                offerNameInput.value = button.dataset.name;
+                offerProductInput.value = button.dataset.product;
+                discountInput.value = button.dataset.discount;
+                startDateInput.value = button.dataset.startDate;
+                endDateInput.value = button.dataset.endDate;
+
+                offerProductInput.disabled = true;
+                document.getElementById('product-edit-message').classList.remove('hidden');
+
+                document.getElementById('offer-modal-title').textContent = 'Edit Product Offer';
+                document.getElementById('save-offer-btn').textContent = 'Save Changes';
+
+                offerModal.classList.remove('hidden');
+                offerModal.classList.add('flex');
+            });
+        });
+
+
+
+
+        // Delete Product Offer
+        document.querySelectorAll('.delete-offer-btn').forEach(button => {
+            button.addEventListener('click', async () => {
+                const offerId = button.dataset.id;
+
+                const confirmation = await Swal.fire({
+                    icon: 'warning',
+                    title: 'Delete Product Offer?',
+                    text: 'Are you sure you want to delete this offer?',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, Delete',
+                    cancelButtonText: 'Cancel',
+                    confirmButtonColor: '#dc2626'
+                });
+
+                if (!confirmation.isConfirmed) {
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`/admin/product-offers/${offerId}`, {
+                        method: 'DELETE'
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok || !result.success) {
+                        throw new Error(result.message || 'Failed to delete product offer.');
+                    }
+
+                    await Swal.fire({
+                        icon: 'success',
+                        title: 'Deleted!',
+                        text: result.message
+                    });
+
+                    window.location.reload();
+
+                } catch (error) {
+                    console.error('Product offer deletion error:', error);
+
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Unable to Delete',
+                        text: error.message || 'Something went wrong. Please try again.'
+                    });
+                }
+            });
+        });
+
+
+
+    </script>
+
+    <%- include('../partials/admin/footer')%>
+    
+</body>
+
+</html>

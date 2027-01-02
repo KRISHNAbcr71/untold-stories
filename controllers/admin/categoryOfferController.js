@@ -88,9 +88,6 @@ const loadCategoryOffers = async (req, res) => {
 
 
 
-
-
-
 const parseDateInput = (dateString, isEndDate = false) => {
 
     if (

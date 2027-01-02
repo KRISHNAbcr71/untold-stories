@@ -6,6 +6,7 @@ const categoryController = require('../controllers/admin/categoryController')
 const productController = require('../controllers/admin/productController')
 const orderController = require('../controllers/admin/orderController')
 const categoryOfferController = require('../controllers/admin/categoryOfferController')
+const productOfferController = require('../controllers/admin/productOfferController')
 const upload = require('../middlewares/multer')
 const productUploadError = require('../middlewares/productUploadError')
 const {isAdmin} = require('../middlewares/auth')
@@ -52,5 +53,11 @@ router.get('/category-offers',categoryOfferController.loadCategoryOffers);
 router.post('/category-offers', categoryOfferController.createCategoryOffer);
 router.patch('/category-offers/:id', categoryOfferController.updateCategoryOffer);
 router.delete('/category-offers/:id', categoryOfferController.deleteCategoryOffer);
+
+router.get('/product-offers', productOfferController.loadProductOffers)
+router.post('/product-offers', productOfferController.createProductOffer);
+router.patch('/product-offers/:id', productOfferController.updateProductOffer);
+router.delete('/product-offers/:id', productOfferController.deleteProductOffer);
+
 
 module.exports = router

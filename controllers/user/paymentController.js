@@ -6,6 +6,7 @@ const Address = require('../../models/Address')
 const Order = require('../../models/Order')
 const Product = require('../../models/Product')
 const CategoryOffer = require('../../models/CategoryOffer')
+const ProductOffer = require('../../models/ProductOffer')
 
 const razorpay = new Razorpay({
     key_id:process.env.RAZORPAY_KEY_ID,
@@ -18,7 +19,8 @@ const generateOrderId = () => {
     return `ORD-${randomCode}-TUS`
 }
 
-// Create Razorpay Order
+
+
 const createRazorpayOrder = async (req, res) => {
     try {
         const userId = req.session.user.id
@@ -90,17 +92,37 @@ const createRazorpayOrder = async (req, res) => {
             const originalPrice = product.price
             let discountedPrice = originalPrice
 
+            const currentDate = new Date()
+
             const categoryOffer = await CategoryOffer.findOne({
                 category: product.category._id,
                 isActive: true,
                 isDeleted: false,
-                startDate: { $lte: new Date() },
-                endDate: { $gte: new Date() }
+                startDate: { $lte: currentDate },
+                endDate: { $gte: currentDate }
             })
 
-            if (categoryOffer) {
+            const productOffer = await ProductOffer.findOne({
+                product: product._id,
+                isActive: true,
+                isDeleted: false,
+                startDate: { $lte: currentDate },
+                endDate: { $gte: currentDate }
+            })
+
+            const categoryDiscount = categoryOffer
+                ? categoryOffer.discountPercentage
+                : 0
+
+            const productDiscount = productOffer
+                ? productOffer.discountPercentage
+                : 0
+
+            const highestDiscount = Math.max(categoryDiscount, productDiscount)
+
+            if (highestDiscount > 0) {
                 discountedPrice = Number(
-                    (originalPrice - (originalPrice * categoryOffer.discountPercentage / 100)).toFixed(2)
+                    (originalPrice - (originalPrice * highestDiscount / 100)).toFixed(2)
                 )
             }
 
@@ -118,6 +140,7 @@ const createRazorpayOrder = async (req, res) => {
                 quantity: item.quantity,
                 originalPrice,
                 price: discountedPrice,
+                discountPercentage: highestDiscount,
                 totalPrice
             })
         }

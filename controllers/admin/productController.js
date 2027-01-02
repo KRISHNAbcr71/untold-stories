@@ -1,5 +1,6 @@
 const Product = require('../../models/Product') 
 const Category = require('../../models/Category')
+const ProductOffer = require('../../models/ProductOffer')
 const mongoose = require('mongoose')
 const processProductImages = require('../../utils/processProductImages')
 const fs = require('fs')
@@ -50,11 +51,24 @@ const loadProducts = async(req,res)=>{
             isDeleted:false,
             isListed:false
         })
-
         const categories = await Category.find({
             isDeleted:false,
             isListed:true
         }).sort({name:1})
+
+        const currentDate = new Date();
+        const productOffers = await ProductOffer.find({
+            isDeleted: false,
+            isActive: true,
+            startDate: { $lte: currentDate },
+            endDate: { $gte: currentDate }
+        });
+
+        products.forEach(product => {
+            product.activeProductOffer = productOffers.find(offer =>
+                offer.product.toString() === product._id.toString()
+            ) || null;
+        });
 
         res.render('products',{
             products,
